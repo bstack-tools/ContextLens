@@ -1,0 +1,83 @@
+{
+  "states": {
+    "base": {},
+    "menu": {"patches": [[105, 29, 92, 80, [212, 215, 222]]]},
+    "tiny": {"patches": [[176, 99, 2, 2, [255, 255, 255]]]},
+    "quiet": {"patches": [[87, 43, 58, 30, [83, 87, 93]]]},
+    "red": {"patches": [[94, 51, 72, 53, [190, 45, 60]]]},
+    "green": {"patches": [[94, 51, 72, 53, [48, 105, 50]]]},
+    "blink": {"patches": [[154, 88, 1, 8, [230, 230, 230]]]},
+    "scroll-one": {"patches": [[64, 58, 113, 16, [109, 132, 151]]]},
+    "scroll-two": {"patches": [[64, 79, 113, 16, [109, 132, 151]]]},
+    "scroll-final": {"patches": [[64, 107, 113, 16, [109, 132, 151]]]},
+    "wide": {"width": 280}
+  },
+  "cases": [
+    {
+      "id": "visible-modal",
+      "split": "development",
+      "samples": [[0, "base"], [250, "menu"], [500, "menu"], [750, "menu"], [1000, "menu"]],
+      "labels": [["initial", "base", 0, 249], ["modal", "menu", 180, 1100]]
+    },
+    {
+      "id": "sample-gap",
+      "split": "held-out",
+      "samples": [[0, "base"], [250, "base"], [500, "base"], [750, "base"]],
+      "labels": [["initial", "base", 0, 80], ["brief-menu", "menu", 90, 200]]
+    },
+    {
+      "id": "sampled-transient",
+      "split": "held-out",
+      "samples": [[0, "base"], [250, "menu"], [500, "base"], [750, "base"]],
+      "labels": [["initial", "base", 0, 100], ["brief-menu", "menu", 200, 400]]
+    },
+    {
+      "id": "small-validation-marker",
+      "split": "held-out",
+      "samples": [[0, "base"], [250, "tiny"], [500, "tiny"], [750, "tiny"]],
+      "labels": [["initial", "base", 0, 100], ["validation-marker", "tiny", 200, 750]]
+    },
+    {
+      "id": "low-contrast-validation",
+      "split": "held-out",
+      "samples": [[0, "base"], [250, "quiet"], [500, "quiet"], [750, "quiet"]],
+      "labels": [["initial", "base", 0, 100], ["validation-panel", "quiet", 200, 750]]
+    },
+    {
+      "id": "colour-status-change",
+      "split": "held-out",
+      "samples": [[0, "red"], [250, "green"], [500, "green"], [750, "green"]],
+      "labels": [["initial", "red", 0, 100], ["status", "green", 200, 750]]
+    },
+    {
+      "id": "caret-control",
+      "split": "development",
+      "samples": [[0, "base"], [250, "blink"], [500, "base"], [750, "blink"], [1000, "base"]],
+      "labels": [["initial", "base", 0, 100]]
+    },
+    {
+      "id": "scroll-to-final-position",
+      "split": "development",
+      "samples": [[0, "base"], [250, "scroll-one", "holding"], [500, "scroll-two", "holding"], [750, "scroll-final", "holding"], [1000, "scroll-final"], [1250, "scroll-final"]],
+      "labels": [["initial", "base", 0, 100], ["final-scroll", "scroll-final", 700, 1250]]
+    },
+    {
+      "id": "modal-open-close",
+      "split": "held-out",
+      "samples": [[0, "base"], [250, "menu"], [500, "menu"], [750, "menu"], [1000, "base"], [1250, "base"], [1500, "base"]],
+      "labels": [["initial", "base", 0, 100], ["modal", "menu", 200, 950], ["dismissal", "base", 950, 1500]]
+    },
+    {
+      "id": "manual-snapshot",
+      "split": "held-out",
+      "samples": [[0, "base"], [250, "base", "manual"], [500, "base"]],
+      "labels": [["initial", "base", 0, 100], ["requested", "base", 250, 250]]
+    },
+    {
+      "id": "resize-stop-flush",
+      "split": "development",
+      "samples": [[0, "base"], [250, "wide"]],
+      "labels": [["initial", "base", 0, 100], ["actual-resize", "wide", 250, 250]]
+    }
+  ]
+}
