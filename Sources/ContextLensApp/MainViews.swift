@@ -279,6 +279,11 @@ struct ReviewView: View {
         CommandLine.arguments.indices.contains(i + 1) ? CommandLine.arguments[i + 1] : nil }
     @Environment(\.accessibilityReduceMotion) private var reduce
 
+    private var previewFrameID: String? {
+        guard let enlargedID, model.session.frames.contains(where: { $0.id == enlargedID }) else { return nil }
+        return enlargedID
+    }
+
     private var markCounts: [String: Int] {
         model.session.annotations.filter { $0.kind != .redaction }.reduce(into: [:]) { $0[$1.frameID, default: 0] += 1 }
     }
@@ -289,10 +294,20 @@ struct ReviewView: View {
                 Button("New capture") { CapturePanelController.shared.show() }.buttonStyle(.lens(.primary, height: 38))
                 Button("Import screenshot", action: model.importFrame).buttonStyle(.lens(.ghost, height: 38)).disabled(model.recording)
             }
+            .onAppear { enlargedID = nil }
         } else {
             content.disabled(model.recording)
-                .overlay { Lightbox(frameID: $enlargedID) }
-                .animation(reduce ? .easeOut(duration: 0.15) : Motion.standard, value: enlargedID == nil)
+                .overlay {
+                    Group {
+                        if previewFrameID != nil { Lightbox(frameID: $enlargedID) }
+                    }
+                    .allowsHitTesting(previewFrameID != nil)
+                }
+                .onChange(of: previewFrameID) { _, id in
+                    if id == nil { enlargedID = nil }
+                }
+                .onChange(of: model.root) { _, _ in enlargedID = nil }
+                .animation(reduce ? .easeOut(duration: 0.15) : Motion.standard, value: previewFrameID == nil)
                 .task {
                     // macOS focuses the first text field on appear; keep focus off the state names until clicked.
                     try? await Task.sleep(nanoseconds: 50_000_000)
