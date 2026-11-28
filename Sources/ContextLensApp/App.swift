@@ -37,9 +37,13 @@ import ScreenCaptureKit
     weak var model: AppModel?
     private var smokeWindow: NSWindow?
     private var smokeModel: AppModel?
+    private var terminationPending = false
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let model else { return .terminateNow }
+        guard !terminationPending else { return .terminateLater }
+        terminationPending = true
         Task {
+            defer { terminationPending = false }
             let saved = model.recording || model.stopping ? await model.stop() : await model.saveSession()
             guard saved else { sender.reply(toApplicationShouldTerminate: false); return }
             do { try model.purgeDeletedFrames(); sender.reply(toApplicationShouldTerminate: true) }

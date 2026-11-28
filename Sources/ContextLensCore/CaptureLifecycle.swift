@@ -47,31 +47,35 @@ public struct CaptureCompletion: Sendable {
 /// Concurrent stop/run callers share one finalization; a new capture needs a new instance.
 @MainActor public final class CaptureRun<Window, Sample> {
     public let target: WindowIdentity
-    private let enumerate: () async throws -> [Window]
+    private let lane: CaptureAcquisitionLane
+    private let generation = UUID()
+    private let enumerate: @MainActor () async throws -> [Window]
     private let identity: (Window) -> WindowIdentity?
-    private let capture: (Window) async throws -> Sample
-    private let consume: (Window, Sample) async throws -> Bool
+    private let capture: @MainActor (Window) async throws -> Sample
+    private let consume: @MainActor (Window, Sample) async throws -> Bool
     private let flush: () async throws -> Void
     private let save: () throws -> Void
     private let removeResources: () -> Void
     private let began: () -> Void
     private let missingReason: () -> CaptureEndReason
     private let classify: (Error) -> CaptureEndReason
-    private let pause: (UInt64) async throws -> Void
+    private let pause: @MainActor (UInt64) async throws -> Void
     private let delay: UInt64
     private var task: Task<CaptureCompletion, Never>?
     private var requestedReason: CaptureEndReason?
     private var resourcesRemoved = false
-    public var isStopping: Bool { requestedReason != nil || task?.isCancelled == true }
+    public var isStopping: Bool { requestedReason != nil }
     public init(target: WindowIdentity, delayNanoseconds: UInt64 = 0,
-                enumerate: @escaping () async throws -> [Window], identity: @escaping (Window) -> WindowIdentity?,
-                capture: @escaping (Window) async throws -> Sample,
-                consume: @escaping (Window, Sample) async throws -> Bool,
+                acquisitionLane: CaptureAcquisitionLane? = nil,
+                enumerate: @escaping @MainActor () async throws -> [Window], identity: @escaping (Window) -> WindowIdentity?,
+                capture: @escaping @MainActor (Window) async throws -> Sample,
+                consume: @escaping @MainActor (Window, Sample) async throws -> Bool,
                 flush: @escaping () async throws -> Void, save: @escaping () throws -> Void,
                 removeResources: @escaping () -> Void, began: @escaping () -> Void = {},
                 missingReason: @escaping () -> CaptureEndReason = { .targetUnavailable },
                 classify: @escaping (Error) -> CaptureEndReason = { _ in .captureFailed },
-                pause: @escaping (UInt64) async throws -> Void = { try await Task.sleep(nanoseconds: $0) }) {
+                pause: @escaping @MainActor (UInt64) async throws -> Void = { try await Task.sleep(nanoseconds: $0) }) {
+        lane = acquisitionLane ?? CaptureAcquisitionLane()
         self.target = target; self.delay = delayNanoseconds; self.enumerate = enumerate; self.identity = identity
         self.capture = capture; self.consume = consume; self.flush = flush; self.save = save
         self.removeResources = removeResources; self.began = began; self.missingReason = missingReason
@@ -85,8 +89,7 @@ public struct CaptureCompletion: Sendable {
         return await withTaskCancellationHandler {
             await active.value
         } onCancel: {
-            active.cancel()
-            Task { @MainActor in self.removeResourcesOnce() }
+            Task { @MainActor [weak self] in self?.cancelSampling() }
         }
     }
     public func stop() async -> CaptureCompletion {
@@ -95,7 +98,7 @@ public struct CaptureCompletion: Sendable {
     }
     private func cancelSampling() {
         if requestedReason == nil { requestedReason = .userStopped }
-        task?.cancel()
+        lane.stop(for: generation)
         removeResourcesOnce()
     }
     private func removeResourcesOnce() {
@@ -103,41 +106,41 @@ public struct CaptureCompletion: Sendable {
         resourcesRemoved = true; removeResources()
     }
     private func checkActive() throws {
-        try Task.checkCancellation()
         if requestedReason != nil { throw CancellationError() }
     }
     private func execute() async -> CaptureCompletion {
         var failure: String?
+        let pause = self.pause
+        let delay = self.delay
+        let capture = self.capture
         do {
             try checkActive()
-            if delay > 0 { try await pause(delay) }
+            if delay > 0 { try await lane.perform(for: generation) { try await pause(delay) } }
             try checkActive(); began()
             while true {
                 try checkActive()
-                let windows = try await enumerate()
+                let windows = try await lane.perform(for: generation, enumerate)
                 try checkActive()
                 guard let window = target.selected(in: windows, identity: identity) else {
                     requestedReason = requestedReason ?? missingReason(); break
                 }
-                let sample = try await capture(window)
+                let sample = try await lane.perform(for: generation) { try await capture(window) }
                 try checkActive()
                 if try await !consume(window, sample) { requestedReason = requestedReason ?? .frameLimit; break }
-                try checkActive(); try await pause(250_000_000)
+                try checkActive()
+                try await lane.perform(for: generation) { try await pause(250_000_000) }
             }
         } catch {
-            if error is CancellationError || Task.isCancelled { requestedReason = requestedReason ?? .userStopped }
+            if error is CancellationError { requestedReason = requestedReason ?? .userStopped }
             else { failure = error.localizedDescription; requestedReason = requestedReason ?? classify(error) }
         }
         removeResourcesOnce()
         let reason = requestedReason ?? .userStopped
-        // Finalization is deliberately independent of the cancelled sampling task.
-        // A pending original-window image may still need encoding and persistence.
-        let finalization = Task { @MainActor in
-            var result = CaptureCompletion(reason: reason, captureError: failure)
-            do { try await self.flush() } catch { result.flushError = error.localizedDescription }
-            do { try self.save() } catch { result.saveError = error.localizedDescription }
-            return result
-        }
-        return await finalization.value
+        // This task is never cancelled. An accepted sample and its finalization
+        // retain ownership of persistence while all callers await this result.
+        var result = CaptureCompletion(reason: reason, captureError: failure)
+        do { try await flush() } catch { result.flushError = error.localizedDescription }
+        do { try save() } catch { result.saveError = error.localizedDescription }
+        return result
     }
 }
