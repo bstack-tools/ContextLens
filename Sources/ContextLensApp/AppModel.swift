@@ -64,8 +64,8 @@ import ContextLensCapture
     private var scrollActivity = ScrollActivity()
     private var pendingScroll: (time: TimeInterval, point: CGPoint)?
     private var hotKey: SnapshotHotKey?
-    private var pendingEvent: String?
-    private var pendingLabel: String?
+    private var captureEvents = CaptureEvents()
+    private var lastSampleClick: (time: Int, click: CaptureEvents.Click)?
     private var manual = false
     private var targetBounds: CGRect = .zero
     private var targetProcessID: pid_t?
@@ -155,7 +155,8 @@ import ContextLensCapture
             let worker = CaptureProcessor(root: destination, selector: selector); processor = worker; captureCompletion = nil
             recording = true; status = delaySeconds > 0 ? "Capture starts in \(delaySeconds) seconds…" : "Recording selected window"
             captureStartedAt = nil; targetFrame = chosen.window.frame
-            manual = false; pendingEvent = nil; pendingLabel = nil; scrollActivity = ScrollActivity(); pendingScroll = nil
+            let eventGeneration = captureEvents.begin()
+            manual = false; lastSampleClick = nil; scrollActivity = ScrollActivity(); pendingScroll = nil
             targetBounds = chosen.window.frame; targetProcessID = target.processID; targetWindowID = target.windowID
             let run = CaptureRun<WindowChoice, (CGImage, Double)>(target: target,
                 delayNanoseconds: UInt64(max(0, delaySeconds)) * 1_000_000_000, acquisitionLane: acquisitionLane,
@@ -169,21 +170,25 @@ import ContextLensCapture
                     let now = captureClock.milliseconds()
                     let requestManual = manual; manual = false
                     updateScrollActivity()
+                    let click = captureEvents.pending
+                    lastSampleClick = click.map { (now, $0) }
                     if let frame = try await worker.process(image: sample.0, at: now, scale: sample.1,
-                        title: current.window.title, app: current.app, event: pendingEvent, manual: requestManual,
+                        title: current.window.title, app: current.app, event: click?.caption, manual: requestManual,
                         holding: scrollActivity.holding(at: ProcessInfo.processInfo.systemUptime)) {
-                        try append(named(frame, clickedLabel: pendingLabel)); pendingEvent = nil; pendingLabel = nil
+                        try append(named(frame, clickedLabel: click?.label))
+                        captureEvents.consume(click, generation: eventGeneration)
                     }
                     if recording { status = "Recording \(current.app) · \(session.frames.count) states · ⌘⇧S snapshot" }
                     return session.frames.count < maximumFrames
                 }, flush: { [self] in
-                    if let frame = try await worker.flush() { try append(named(frame, clickedLabel: nil)) }
+                    if let frame = try await worker.flush() { try append(named(frame, clickedLabel: labelForLastSample(frame))) }
                 }, save: { [self] in try save() }, removeResources: { [self] in
+                    captureEvents.end(eventGeneration)
                     recording = false; stopping = true; removeEventMonitors()
                 }, began: { [self] in
                     captureClock = CaptureElapsedTime()
                     captureStartedAt = Date()
-                    installEventMonitors()
+                    installEventMonitors(generation: eventGeneration)
                 }, missingReason: {
                     NSRunningApplication(processIdentifier: target.processID)?.isTerminated != false ? .applicationExited : .targetUnavailable
                 }, classify: { [self] failure in
@@ -231,7 +236,7 @@ import ContextLensCapture
         defer { stopping = false }
         var flushError: String?, saveError: String?
         if captureCompletion?.flushError != nil, let processor {
-            do { if let frame = try await processor.flush() { session.frames.append(named(frame, clickedLabel: nil)) } }
+            do { if let frame = try await processor.flush() { session.frames.append(named(frame, clickedLabel: labelForLastSample(frame))) } }
             catch { flushError = error.localizedDescription }
         }
         do { try save() } catch { saveError = error.localizedDescription }
@@ -253,15 +258,27 @@ import ContextLensCapture
                                  previousTitle: session.frames.last?.windowTitle, clickedLabel: clickedLabel)
         return f
     }
-    private func installEventMonitors() {
-        eventMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseUp, .rightMouseUp]) { [weak self] _ in
-            Task { @MainActor in self?.mouseEvent() }
+    private func labelForLastSample(_ frame: Frame) -> String? {
+        guard let lastSampleClick, lastSampleClick.time == frame.timestampMS,
+              lastSampleClick.click.caption == frame.event else { return nil }
+        return lastSampleClick.click.label
+    }
+    private func installEventMonitors(generation: UUID) {
+        eventMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseUp, .rightMouseUp]) { [weak self] event in
+            guard let point = event.cgEvent?.location else { return }
+            Task { @MainActor in self?.mouseEvent(at: point, generation: generation) }
         }
-        // Only a timestamp is recorded per scroll event; the capture loop reads it on its next tick.
-        scrollMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.scrollWheel]) { [weak self] _ in
-            Task { @MainActor in self?.scrollEvent() }
+        scrollMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.scrollWheel]) { [weak self] event in
+            guard let point = event.cgEvent?.location else { return }
+            let deliveredAt = ProcessInfo.processInfo.systemUptime
+            Task { @MainActor in self?.scrollEvent(at: point, deliveredAt: deliveredAt, generation: generation) }
         }
-        hotKey = SnapshotHotKey { [weak self] in Task { @MainActor in self?.snapshot() } }
+        hotKey = SnapshotHotKey { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self, self.captureEvents.isCurrent(generation) else { return }
+                self.snapshot()
+            }
+        }
         hotKey?.register()
     }
     private func removeEventMonitors() {
@@ -270,9 +287,10 @@ import ContextLensCapture
         hotKey?.unregister(); hotKey = nil
     }
     /// macOS scrolls the window under the pointer even when it is in the background, so only the position is checked.
-    private func scrollEvent() {
-        guard recording, let p = CGEvent(source: nil)?.location, targetBounds.contains(p) else { return }
-        pendingScroll = (ProcessInfo.processInfo.systemUptime, p)
+    private func scrollEvent(at point: CGPoint, deliveredAt: TimeInterval, generation: UUID) {
+        guard recording, captureEvents.isCurrent(generation), targetBounds.contains(point),
+              pendingScroll.map({ deliveredAt >= $0.time }) ?? true else { return }
+        pendingScroll = (deliveredAt, point)
     }
     private func updateScrollActivity() {
         guard let pending = pendingScroll, let targetWindowID else { return }
@@ -289,8 +307,8 @@ import ContextLensCapture
         scrollActivity.observe(at: pending.time, targetWindowID: targetWindowID,
                                windowUnderPointer: (topWindow?[kCGWindowNumber as String] as? NSNumber)?.uint32Value)
     }
-    private func mouseEvent() {
-        guard recording, let p = CGEvent(source: nil)?.location, targetBounds.contains(p),
+    private func mouseEvent(at p: CGPoint, generation: UUID) {
+        guard recording, captureEvents.isCurrent(generation), targetBounds.contains(p),
               NSWorkspace.shared.frontmostApplication?.processIdentifier == targetProcessID else { return }
         // A click over another window must not be attributed to the selected window.
         guard let info = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]],
@@ -311,7 +329,7 @@ import ContextLensCapture
                 if let role { caption += label.map { " (\(role) “\($0)”)" } ?? " (\(role))" }
             }
         }
-        pendingEvent = caption; pendingLabel = label
+        captureEvents.record(caption: caption, label: label, generation: generation)
     }
     private static func axString(_ element: AXUIElement, _ attribute: String) -> String? {
         var value: CFTypeRef?
