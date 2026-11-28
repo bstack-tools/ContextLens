@@ -8,6 +8,7 @@ Audited 2026-11-07. “Tested” means the listed behaviors have executable chec
 | `WindowIdentity` | tested | Exact immutable window ID/PID selection; missing, other-window, other-process and reordered candidates never substitute. |
 | `CaptureEndReason` | tested | Stop/target loss/application exit/explicit permission denial/capture failure/frame limit are retained independently of persistence failures. |
 | `CaptureCompletion` | tested | Failure-aware status, empty-session guidance, recovery and quit eligibility; no saved-local claim on failed metadata persistence. |
+| `CaptureAcquisitionLane` | tested | One outstanding wait across runs; stop releases the waiter and a late result cannot enter a newer capture. Native OS incidence remains unverified. |
 | `CaptureRun` | tested / needs a person | Injected asynchronous enumeration/capture/processing, cancellation checkpoints, independent finalization, one-shot run/duplicate stop, cleanup callback, flush/save faults, real processor/session integration. Native AppModel view transitions, OS monitors/hotkeys and termination dialogs still require isolated execution. |
 | `WindowClosureSample` | tested | Monotonic request/completion times and separate ID-membership/identity-match fields. |
 | `WindowClosureResult` | tested | First lookup absence, eventual disappearance, first lookup after the original 200 ms wait, timeout/error evidence remain distinct. |

@@ -53,6 +53,7 @@ import ContextLensCapture
     private let log = Logger(subsystem: "dev.contextlens.app", category: "App")
     private var editorTask: Task<Void, Never>?
     private var editorRequest: EditorRenderRequest?
+    private let acquisitionLane = CaptureAcquisitionLane()
     private var captureTask: Task<Void, Never>?
     private var captureRun: CaptureRun<WindowChoice, (CGImage, Double)>?
     private var captureCompletion: CaptureCompletion?
@@ -139,6 +140,10 @@ import ContextLensCapture
         if captureCompletion?.needsRecovery == true {
             guard await saveSession(), !recording, !stopping else { return }
         }
+        guard !acquisitionLane.isBusy else {
+            status = "The previous capture request is still finishing. Try again, or quit and reopen ContextLens if it remains blocked."
+            return
+        }
         do {
             if root != nil { try save() }
             // A failed new-folder write must leave the previous session selected.
@@ -153,12 +158,14 @@ import ContextLensCapture
             manual = false; pendingEvent = nil; pendingLabel = nil; scrollActivity = ScrollActivity(); pendingScroll = nil
             targetBounds = chosen.window.frame; targetProcessID = target.processID; targetWindowID = target.windowID
             let run = CaptureRun<WindowChoice, (CGImage, Double)>(target: target,
-                delayNanoseconds: UInt64(max(0, delaySeconds)) * 1_000_000_000,
+                delayNanoseconds: UInt64(max(0, delaySeconds)) * 1_000_000_000, acquisitionLane: acquisitionLane,
                 enumerate: { try await WindowCapture.windows() }, identity: { $0.captureIdentity },
-                capture: { [self] current in
-                    targetBounds = current.window.frame; targetFrame = current.window.frame
-                    return try await WindowCapture.image(window: current.window)
-                }, consume: { [self] current, sample in
+                capture: { current in try await WindowCapture.image(window: current.window) },
+                consume: { [self] current, sample in
+                    if recording {
+                        targetBounds = current.window.frame
+                        targetFrame = current.window.frame
+                    }
                     let now = Int(Date().timeIntervalSince(startedAt) * 1000)
                     let requestManual = manual; manual = false
                     updateScrollActivity()
@@ -185,10 +192,13 @@ import ContextLensCapture
             captureRun = run
             captureTask = Task { [self] in
                 let result = await run.run()
-                captureCompletion = result; captureRun = nil
+                captureCompletion = result; captureRun = nil; captureTask = nil
                 recording = false; stopping = stopWaiters > 0; captureStartedAt = nil
                 targetFrame = nil; targetProcessID = nil; targetWindowID = nil
                 mainTab = .review; status = result.status(frameCount: session.frames.count)
+                if acquisitionLane.isBusy {
+                    status += " The previous capture request is still finishing."
+                }
                 if let detail = result.errorDetails { error = detail }
                 if result.reason == .permissionDenied {
                     windows = []; windowID = nil; preview = nil
