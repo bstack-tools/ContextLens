@@ -72,7 +72,12 @@ extension ExportTests {
     }
     func testLegacyAnnotationAndRedactionFramesAreNeverDeduplicated() throws {
         var (s, root, _) = try fixture(); defer { try? FileManager.default.removeItem(at: root) }
-        var second = s.frames[0]; second.id = "frame-002"; s.frames.append(second)
+        var second = s.frames[0]
+        second.id = "frame-002"
+        second.imagePath = "frames/independent.png"
+        try FileManager.default.copyItem(at: root.appendingPathComponent(s.frames[0].imagePath),
+                                         to: root.appendingPathComponent(second.imagePath))
+        s.frames.append(second)
         let r = Region(x: 0.1, y: 0.1, width: 0.2, height: 0.2)
         _ = try s.addAnnotation(frameID: "frame-001", kind: .redaction, region: r)
         _ = try s.addAnnotation(frameID: "frame-002", kind: .arrow, region: r)

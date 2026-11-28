@@ -491,6 +491,7 @@ import ContextLensCapture
     func burnLocalRedactions() {
         guard !recording, !stopping, !busy, let root else { return }
         do {
+            try Images.validateLocalRedactionSources(session, in: root)
             for frame in session.frames {
                 let reds = session.annotations.filter { $0.frameID == frame.id && $0.kind == .redaction }
                 if reds.isEmpty { continue }

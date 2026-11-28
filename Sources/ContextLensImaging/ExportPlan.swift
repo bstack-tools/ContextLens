@@ -12,6 +12,8 @@ public struct ExportPlan: Sendable {
     public let summary: ExportSummary
     private let candidates: [Frame]
     private let sourceDigests: [String: SHA256.Digest]
+    private let sourceIdentities: [String: SourceFileIdentity]
+    private let redactionSources: RedactionSources
 
     public static func prepare(_ original: Session, source: URL, options: ExportOptions = ExportOptions()) throws -> ExportPlan {
         try original.validate()
@@ -19,9 +21,11 @@ public struct ExportPlan: Sendable {
         // Every mark protects its frame, including blank labels and legacy annotation kinds.
         let annotatedIDs = Set(original.annotations.map(\.frameID))
         let candidates = selected.filter { !options.annotatedOnly || annotatedIDs.contains($0.id) }
+        let redactions = try RedactionSources(original, in: source)
         var fingerprints: [String: String] = [:]
         var sizes: [String: Int64] = [:]
         var sourceDigests: [String: SHA256.Digest] = [:]
+        var sourceIdentities: [String: SourceFileIdentity] = [:]
         for frame in candidates {
             try Task.checkCancellation()
             let url = try SessionStore.resolve(frame.imagePath, in: source)
@@ -29,6 +33,7 @@ public struct ExportPlan: Sendable {
             guard image.width == frame.width, image.height == frame.height else { throw LensError.invalid("Image dimensions disagree with metadata for \(frame.id).") }
             if options.excludeDuplicates && !options.annotatedOnly { fingerprints[frame.id] = try pixelFingerprint(image) }
             sourceDigests[frame.id] = snapshot.digest
+            sourceIdentities[frame.id] = snapshot.identity
             sizes[frame.id] = (try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value ?? 0
         }
         var included = candidates
@@ -42,6 +47,10 @@ public struct ExportPlan: Sendable {
                 seen.insert(digest); return true
             }
         }
+        for frame in included {
+            guard let identity = sourceIdentities[frame.id] else { throw LensError.invalid("Missing image identity.") }
+            try redactions.requireUnambiguous(frame.id, identity: identity)
+        }
         let includedIDs = Set(included.map(\.id))
         var filtered = original
         filtered.frames = included
@@ -52,18 +61,32 @@ public struct ExportPlan: Sendable {
                                     excludedUnannotated: selected.count-candidates.count, excludedDuplicates: candidates.count-included.count,
                                     estimatedSourceBytes: included.reduce(0) { $0 + (sizes[$1.id] ?? 0) })
         return ExportPlan(sourceSession: original, session: filtered, source: source, options: options, summary: summary,
-                          candidates: candidates, sourceDigests: sourceDigests)
+                          candidates: candidates, sourceDigests: sourceDigests,
+                          sourceIdentities: sourceIdentities, redactionSources: redactions)
     }
 
     /// Read and verify exactly the pixels that the exporter will render.
     func image(for frame: Frame) throws -> CGImage {
         let snapshot = try Images.snapshot(SessionStore.resolve(frame.imagePath, in: source))
         guard snapshot.image.width == frame.width, snapshot.image.height == frame.height,
-              sourceDigests[frame.id] == snapshot.digest else {
+              sourceDigests[frame.id] == snapshot.digest,
+              redactionSources.isEmpty || sourceIdentities[frame.id] == snapshot.identity else {
             throw LensError.invalid("Source image changed after export preparation for \(frame.id). Refresh Hand Off and try again.")
         }
         return snapshot.image
     }
+    /// Before publishing the staged output, revalidate the mask owners and source relationships.
+    func verifyRedactionSources() throws {
+        guard !redactionSources.isEmpty else { return }
+        try redactionSources.verify(in: source)
+        for frame in session.frames {
+            try Task.checkCancellation()
+            guard try RedactionSources.identity(for: frame, in: source) == sourceIdentities[frame.id] else {
+                throw LensError.invalid("An export source image changed. Refresh Hand Off and try again.")
+            }
+        }
+    }
+
     /// Duplicate omissions are decisions about source pixels too, even though no file is exported.
     func verifyOmittedCandidates() throws {
         let included = Set(session.frames.map(\.id))
