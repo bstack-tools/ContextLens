@@ -112,3 +112,15 @@ python3 scripts/measure-native-memory.py --isolated-environment --baseline-app /
 ```
 
 Native commands require a genuine disposable interactive macOS environment; the flag only acknowledges that setup and never grants permission or creates isolation. Do not run them on the owner's working desktop. These generated screenshot/animation workloads report machine/source identity, exact commands, peak RSS, timing distributions and raw outcomes in `reports/rigorous-testing/`. WindowServer and `/usr/bin/time -l` need ordinary macOS process access; a restricted execution sandbox may block them. The soak runs ten minutes at each sensitivity, sequentially, against its own generated window only. Its CPU includes fixture animation and its scroll hold is scripted; it does not substitute for a real application's interactive release test. Actual keystroke-to-display latency and zoom/pan FPS remain separate measurements.
+
+### Labelled selector fixtures
+
+Run `scripts/swift.sh test --filter SelectorCorpusTests` to send the frozen
+generated samples through the production grayscale processor at both
+sensitivities. The fixture distinguishes events with no input sample from
+events that were offered but not retained. A saved sample is matched at
+most once to a label. Additional saves are unmatched outputs, which can
+include duplicates or unlabeled states. Frame timestamps belong to the
+input samples. The test does not measure how long a commit takes. Both
+splits are synthetic, and the fixtures are visible to implementers.
+The public replay command and native capture defaults are unchanged.
