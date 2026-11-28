@@ -81,6 +81,7 @@ public enum Exporter {
         Verify code changes with appropriate tests and report stable issue IDs.
         """.write(to: stage.appendingPathComponent("README.md"), atomically: true, encoding: .utf8)
         try Task.checkCancellation()
+        try plan.verifyRedactionSources()
         try fm.moveItem(at: stage, to: destination)
         return manifest
     }

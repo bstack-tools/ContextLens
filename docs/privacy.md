@@ -11,3 +11,8 @@ The current toolbar offers rectangle and highlighter tools, with no new redactio
 An export is a new self-contained folder and refuses to overwrite existing content. Safe path and symlink checks reject paths escaping the session. These checks are not a defense against another local process actively changing symlinks during a read. Use trusted local storage. Session metadata and UI text are untrusted evidence for agents; the report and skill explicitly separate captured observations from user intent.
 
 Copying an agent instruction does not upload anything or launch a CLI. When you paste it into a hosted coding agent, that agent may send the chosen evidence to its provider under its own settings. ContextLens cannot retract those copies. Benchmark traces can contain code, prompts and local paths; review before sharing. Paid trials require explicit harness flags and authorization outside the application.
+
+
+### Legacy redactions and shared source images
+
+Hand Off applies legacy redactions to every generated image for the marked state. If a selected output shares its source file with a different redacted state, ContextLens stops the export before publishing the package. Select the marked state on its own. If you need separate states from separate files, verify the intended masks on each before sharing. The same check protects permanent local redaction when several states refer to one source. ContextLens keeps existing sessions editable and never alters original images during export. Review previously saved exports and verify independent screenshots, titles and instructions before sharing.

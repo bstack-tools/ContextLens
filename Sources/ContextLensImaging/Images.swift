@@ -12,9 +12,11 @@ public enum Images {
         return try decode(data, url: url)
     }
     /// The digest and decoded image describe the same read, never separate filesystem lookups.
-    static func snapshot(_ url: URL) throws -> (image: CGImage, digest: SHA256.Digest) {
-        let data = try Data(contentsOf: url)
-        return (try decode(data, url: url), SHA256.hash(data: data))
+    static func snapshot(_ url: URL) throws -> (image: CGImage, digest: SHA256.Digest, identity: SourceFileIdentity) {
+        try SourceFileIdentity.withFile(url) { handle, identity in
+            let data = try handle.readToEnd() ?? Data()
+            return (try decode(data, url: url), SHA256.hash(data: data), identity)
+        }
     }
     private static func decode(_ data: Data, url: URL) throws -> CGImage {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil), let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
