@@ -255,6 +255,11 @@ private struct PickWindowCard: View {
                         .frame(maxWidth: .infinity)
                         .padding(.top, 22)
                     if model.screenPermission { windowList } else { PermissionBlock() }
+                    if let notice = model.pickerRefreshNotice {
+                        Text(notice)
+                            .font(Lens.font(12)).foregroundStyle(Lens.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     sensitivity
                     options
                     Button { Task { await model.start() } } label: {

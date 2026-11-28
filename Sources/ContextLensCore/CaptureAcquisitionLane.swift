@@ -10,6 +10,14 @@ import Foundation
     public init() {}
     public var isBusy: Bool { owner != nil }
 
+    package enum PickerRefreshAdmission { case ignore, draining, ready }
+
+    /// Evaluate immediately before the main actor submits picker work.
+    package func pickerRefreshAdmission(captureActive: Bool, checking: Bool) -> PickerRefreshAdmission {
+        guard !captureActive, !checking else { return .ignore }
+        return isBusy ? .draining : .ready
+    }
+
     func perform<Value>(for run: UUID, _ operation: @escaping @MainActor () async throws -> Value) async throws -> Value {
         guard !isBusy else { throw LensError.invalid("The previous capture request is still finishing.") }
         return try await withCheckedThrowingContinuation { continuation in
