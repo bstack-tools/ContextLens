@@ -44,6 +44,7 @@ import ContextLensCapture
     @Published private(set) var screenAccess: ScreenAccessState = .unverified
     var screenPermission: Bool { screenAccess.isVerified }
     @Published var checkingScreenAccess = false
+    @Published private(set) var pickerRefreshNotice: String?
     @Published var axPermission = Permissions.accessibility
     @Published var storageBase = UserDefaults.standard.string(forKey: "storagePath").map { URL(fileURLWithPath: $0) } ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("ContextLens/Sessions") {
         didSet { UserDefaults.standard.set(storageBase.path, forKey: "storagePath") }
@@ -101,8 +102,17 @@ import ContextLensCapture
         }
     }
     func refresh(userInitiated: Bool = false) async {
-        guard !recording, !stopping, !checkingScreenAccess else { return }
-        checkingScreenAccess = true
+        switch acquisitionLane.pickerRefreshAdmission(captureActive: recording || stopping,
+                                                       checking: checkingScreenAccess) {
+        case .ignore:
+            return
+        case .draining:
+            pickerRefreshNotice = "A previous capture request delayed refresh. Try Refresh Windows again. If it stays blocked, quit and reopen ContextLens."
+            return
+        case .ready:
+            checkingScreenAccess = true
+            pickerRefreshNotice = nil
+        }
         defer { checkingScreenAccess = false }
         axPermission = Permissions.accessibility
         do {
@@ -140,7 +150,7 @@ import ContextLensCapture
         guard !recording, !stopping, !checkingScreenAccess, screenPermission,
               let chosen = windows.first(where: { $0.id == windowID }), let target = chosen.captureIdentity else { return }
         if captureCompletion?.needsRecovery == true {
-            guard await saveSession(), !recording, !stopping else { return }
+            guard await saveSession(), !recording, !stopping, !checkingScreenAccess else { return }
         }
         guard !acquisitionLane.isBusy else {
             status = "The previous capture request is still finishing. Try again, or quit and reopen ContextLens if it remains blocked."
@@ -155,6 +165,7 @@ import ContextLensCapture
             session = next; root = destination; history.reset(); selectedFrameID = nil; editorImage = nil; exportURL = nil
             var selector = FrameSelector(); selector.sensitivity = sensitivity; selector.deduplicate = deduplicate; selector.maximumFrames = maximumFrames
             let worker = CaptureProcessor(root: destination, selector: selector); processor = worker; captureCompletion = nil
+            pickerRefreshNotice = nil
             recording = true; status = delaySeconds > 0 ? "Capture starts in \(delaySeconds) seconds…" : "Recording selected window"
             captureStartedAt = nil; targetFrame = chosen.window.frame
             let eventGeneration = captureEvents.begin()

@@ -29,7 +29,8 @@ struct OnboardingView: View {
             .staggerIn(0)
             VStack(spacing: 10) {
                 StepRow(icon: "display", title: "Screen Recording", tag: "Required",
-                        detail: "\(model.screenAccess.title). \(model.screenAccess.message)", granted: model.screenPermission) {
+                        detail: model.pickerRefreshNotice ?? "\(model.screenAccess.title). \(model.screenAccess.message)",
+                        granted: model.screenPermission) {
                     Button("Open Settings", action: Permissions.openScreenSettings).buttonStyle(.lens(.quiet, height: 32))
                     Button(model.checkingScreenAccess ? "Checking…" : "Check Access") { Task { await model.refresh(userInitiated: true) } }
                     .buttonStyle(.lens(.primary, height: 32))
