@@ -81,10 +81,30 @@ public struct Session: Codable, Equatable, Sendable {
         guard frames.contains(where: { $0.id == frameID }) else { throw LensError.invalid("Unknown annotation frame.") }
         guard points.allSatisfy({ $0.x.isFinite && $0.y.isFinite && (0...1).contains($0.x) && (0...1).contains($0.y) }),
               nextIssueNumber > 0, nextIssueNumber < Int.max else { throw LensError.invalid("Invalid annotation points or exhausted issue counter.") }
-        let id = String(format: "CL-%03lld", Int64(nextIssueNumber)); nextIssueNumber += 1
-        annotations.append(Annotation(id: id, frameID: frameID, kind: kind, region: region, points: points, instruction: instruction))
+        var edited = self
+        edited.reserveIssueNumbers()
+        try edited.validate()
+        guard edited.nextIssueNumber < Int.max else { throw LensError.invalid("Issue identifiers are exhausted.") }
+        let id = String(format: "CL-%03lld", Int64(edited.nextIssueNumber))
+        edited.nextIssueNumber += 1
+        edited.annotations.append(Annotation(id: id, frameID: frameID, kind: kind, region: region, points: points, instruction: instruction))
+        self = edited
         return id
     }
+
+    // Recognize historic numeric IDs and preserve their original spelling.
+    private var minimumIssueNumber: Int {
+        let largest = annotations.compactMap {
+            Int($0.id.replacingOccurrences(of: "CL-", with: "", options: .caseInsensitive))
+        }.max() ?? 0
+        return largest >= Int.max ? Int.max : max(1, largest + 1)
+    }
+
+    fileprivate mutating func reserveIssueNumbers() {
+        guard nextIssueNumber > 0 else { return }
+        nextIssueNumber = max(nextIssueNumber, minimumIssueNumber)
+    }
+
     public func validate() throws {
         guard schemaVersion == 1 else { throw LensError.invalid("Unsupported session schema version.") }
         guard Self.safeName(id), nextIssueNumber > 0,
@@ -105,8 +125,7 @@ public struct Session: Codable, Equatable, Sendable {
             }
             try a.region.validate()
         }
-        let maxID = annotations.compactMap { Int($0.id.replacingOccurrences(of: "CL-", with: "")) }.max() ?? 0
-        guard nextIssueNumber > maxID else { throw LensError.invalid("Issue counter would reuse an identifier.") }
+        guard nextIssueNumber >= minimumIssueNumber else { throw LensError.invalid("Issue counter would reuse an identifier.") }
     }
     public static func safeName(_ name: String) -> Bool {
         !name.isEmpty && name.unicodeScalars.allSatisfy { CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_").contains($0) }
@@ -129,7 +148,8 @@ public enum SessionStore {
     }
     public static func load(from folder: URL) throws -> Session {
         let d = JSONDecoder(); d.dateDecodingStrategy = .iso8601
-        let s = try d.decode(Session.self, from: Data(contentsOf: folder.appendingPathComponent("session.json")))
+        var s = try d.decode(Session.self, from: Data(contentsOf: folder.appendingPathComponent("session.json")))
+        s.reserveIssueNumbers()
         try s.validate()
         for f in s.frames { _ = try resolve(f.imagePath, in: folder) }
         return s

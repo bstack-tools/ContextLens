@@ -366,8 +366,15 @@ import ContextLensCapture
         do { try save() } catch { self.error = error.localizedDescription }
     }
     func add(region: Region, points: [Point]) {
-        guard let selectedFrameID, !recording, AnnotationKind.drawingTools.contains(tool) else { return }
-        do { checkpoint(); selectedIssueID = try session.addAnnotation(frameID: selectedFrameID, kind: tool, region: region, points: points); changed() }
+        guard let selectedFrameID, !recording, !stopping, AnnotationKind.drawingTools.contains(tool) else { return }
+        do {
+            var edited = session
+            let id = try edited.addAnnotation(frameID: selectedFrameID, kind: tool, region: region, points: points)
+            checkpoint()
+            session = edited
+            selectedIssueID = id
+            changed()
+        }
         catch { self.error = error.localizedDescription }
     }
     func editIssue(_ id: String, text: String) {
