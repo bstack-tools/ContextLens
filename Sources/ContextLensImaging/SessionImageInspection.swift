@@ -5,7 +5,9 @@ import ContextLensCore
 /// Bounded, read-only checks. Extra files are kept even if the scan cannot classify them.
 package struct SessionImageInspection: Encodable, Sendable {
     package enum State: String, Encodable, Sendable {
-        case valid, missing, corrupt, unreadable, unsupportedReference, dimensionMismatch, unchecked
+        /// ImageIO returned an image with the recorded dimensions. Full raster completeness is unverified.
+        case readable
+        case missing, corrupt, unreadable, unsupportedReference, dimensionMismatch, unchecked
     }
 
     package let references: [String: State]
@@ -21,11 +23,14 @@ package struct SessionImageInspection: Encodable, Sendable {
     private enum CodingKeys: String, CodingKey { case references, unreferencedPaths }
 
     package var message: String {
-        let unavailable = references.values.contains { $0 != .valid && $0 != .unchecked }
+        let unavailable = references.values.contains { $0 != .readable && $0 != .unchecked }
         if unavailable { return "Session opened. Some saved images are unavailable or do not match their metadata." }
         if unreferencedPaths?.isEmpty == false { return "Session opened. Extra frame files remain in the session folder." }
         if unreferencedPaths == nil || references.values.contains(.unchecked) {
             return "Session opened. Some images could not be fully checked."
+        }
+        if references.values.contains(.readable) {
+            return "Session opened. Saved images are readable. Full image data was not verified."
         }
         return "Session opened."
     }
@@ -85,7 +90,7 @@ package struct SessionImageInspection: Encodable, Sendable {
         let decodeOptions = [kCGImageSourceShouldCacheImmediately: true] as CFDictionary
         guard let image = CGImageSourceCreateImageAtIndex(source, 0, decodeOptions),
               CGImageSourceGetStatusAtIndex(source, 0) == .statusComplete else { return .corrupt }
-        return image.width == frame.width && image.height == frame.height ? .valid : .dimensionMismatch
+        return image.width == frame.width && image.height == frame.height ? .readable : .dimensionMismatch
     }
 
     private static func unreferenced(in root: URL, retaining retained: Set<SourceFileIdentity>) -> [String]? {

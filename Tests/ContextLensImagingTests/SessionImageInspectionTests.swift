@@ -45,10 +45,62 @@ final class SessionImageInspectionTests: XCTestCase {
             try SessionStore.save(restored, to: root)
             let reopened = try SessionStore.load(from: root)
             let result = SessionImageInspection.inspect(reopened, in: root)
-            XCTAssertEqual(result.references, ["frame-001": .valid])
+            XCTAssertEqual(result.references, ["frame-001": .readable])
             XCTAssertEqual(result.unreferencedPaths, ["frames/frame-interrupted.png"])
             XCTAssertNoThrow(try Images.load(unexpected))
         }
+    }
+
+    func testReadableImagesDoNotClaimRasterCompleteness() throws {
+        var (session, root, _) = try ExportTests().fixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        // The reviewer's 128×128 RGB PNG has one decompressed scanline and a complete IEND.
+        let png = try XCTUnwrap(Data(base64Encoded:
+            "iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAIAAABMXPacAAAADUlEQVR4nGNgGAUDCgABgQABM8MrdQAAAABJRU5ErkJggg=="))
+        var incomplete = session.frames[0]
+        incomplete.id = "incomplete"
+        incomplete.imagePath = "frames/frame-incomplete.png"
+        incomplete.width = 128
+        incomplete.height = 128
+        let incompleteURL = root.appendingPathComponent(incomplete.imagePath)
+        try png.write(to: incompleteURL)
+        session.frames.append(incomplete)
+
+        let inspection = SessionImageInspection.inspect(session, in: root)
+        let body = try JSONSerialization.jsonObject(with: JSONEncoder().encode(inspection)) as? [String: Any]
+        XCTAssertEqual(body?["references"] as? [String: String],
+                       ["frame-001": "readable", "incomplete": "readable"])
+        XCTAssertTrue(inspection.message.contains("readable"))
+        XCTAssertTrue(inspection.message.contains("Full image data was not verified"))
+        XCTAssertEqual(try Data(contentsOf: incompleteURL), png)
+    }
+
+    func testInspectionBudgetLeavesUnexaminedReferencesUnchecked() throws {
+        var (session, root, _) = try ExportTests().fixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        var oversized = session.frames[0]
+        oversized.id = "oversized"
+        oversized.imagePath = "frames/frame-oversized.png"
+        let oversizedURL = root.appendingPathComponent(oversized.imagePath)
+        try Data().write(to: oversizedURL)
+        let file = try FileHandle(forWritingTo: oversizedURL)
+        try file.truncate(atOffset: 64 * 1024 * 1024 + 1)
+        try file.close()
+
+        let ordinary = session.frames[0]
+        session.frames = [oversized] + (1...256).map { index in
+            var frame = ordinary
+            frame.id = "frame-\(index)"
+            return frame
+        }
+        let inspection = SessionImageInspection.inspect(session, in: root)
+        XCTAssertEqual(inspection.references.count, 257)
+        XCTAssertEqual(inspection.references["oversized"], .unchecked)
+        XCTAssertEqual(inspection.references["frame-255"]?.rawValue, "readable")
+        XCTAssertEqual(inspection.references["frame-256"], .unchecked)
+        XCTAssertNil(inspection.unreferencedPaths)
+        XCTAssertTrue(inspection.message.contains("could not be fully checked"))
     }
 
     func testLinkedFramesDirectoryIsNeverEnumeratedForExtras() throws {
@@ -59,7 +111,7 @@ final class SessionImageInspectionTests: XCTestCase {
         try FileManager.default.moveItem(at: frames, to: actual)
         try FileManager.default.createSymbolicLink(at: frames, withDestinationURL: actual)
         let result = SessionImageInspection.inspect(session, in: root)
-        XCTAssertEqual(result.references, ["frame-001": .valid])
+        XCTAssertEqual(result.references, ["frame-001": .readable])
         XCTAssertNil(result.unreferencedPaths)
         XCTAssertFalse(result.message == "Session opened.")
     }

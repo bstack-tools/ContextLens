@@ -54,7 +54,7 @@ final class SessionCrashTests: XCTestCase {
 
             for _ in 0..<2 {
                 let inspection = SessionImageInspection.inspect(session, in: root)
-                XCTAssertTrue(inspection.references.values.allSatisfy { $0 == .valid })
+                XCTAssertTrue(inspection.references.values.allSatisfy { $0 == .readable })
                 XCTAssertEqual(inspection.unreferencedPaths, boundary == .beforeMetadata ? ["frames/frame-002.png"] : [])
                 // The app's normal quit now uses the same metadata-only save policy.
                 try SessionStore.save(session, to: root)
