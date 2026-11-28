@@ -82,13 +82,17 @@ class OfficialGateTests(unittest.TestCase):
                     assets={'sample.zip': 'c' * 64}, trust=official.TRUST)
 
     def evidence(self):
-        return dict(schemaVersion=1, version=official.metadata()['version'],
+        return dict(schemaVersion=2, version=official.metadata()['version'],
                     build=official.metadata()['build'], sourceCommit='a' * 40,
                     bundleInventorySHA256='b' * 64, assets={'sample.zip': 'c' * 64},
                     isolatedEnvironment=True, testedBy='release-maintainer',
                     testedAt=(datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat(), macOS='15.8.2', architecture='arm64',
                     blockers=[], cases={case: dict(status='pass', observation='Observed on disposable Mac; retained synthetic evidence.',
-                                                 evidence='isolated-run/case-01') for case in official.CASES})
+                                                 evidence='isolated-run/case-01') for case in official.CASES},
+                    compatibility={case: dict(status='pass',
+                        observation='Observed install and use in the isolated compatibility matrix.',
+                        evidence='isolated-run/compatibility', macOS='14.7' if case == 'macos-14-clean-install' else '26.6')
+                        for case in official.COMPATIBILITY})
 
     def test_missing_acceptance_cannot_publish_or_create_tag(self):
         with patch.object(official, 'run') as execute:
@@ -116,6 +120,29 @@ class OfficialGateTests(unittest.TestCase):
             changed = copy.deepcopy(evidence)
             changed['cases'][official.CASES[0]][field] = 'TODO'
             with self.assertRaises(ValueError): official.acceptance(changed, receipt)
+
+    def test_pending_draft_never_authorizes_promotion(self):
+        receipt = self.receipt()
+        with patch.object(official, 'verify_assets', return_value=receipt):
+            record = official.draft_acceptance('candidate')
+        self.assertEqual(record['sourceCommit'], receipt['sourceCommit'])
+        self.assertEqual(set(record['cases']), set(official.CASES))
+        self.assertEqual(set(record['compatibility']), set(official.COMPATIBILITY))
+        self.assertTrue(all(row['status'] == 'pending' for row in record['cases'].values()))
+        self.assertTrue(all(row['status'] == 'pending' for row in record['compatibility'].values()))
+        with self.assertRaises(ValueError):
+            official.acceptance(record, receipt)
+
+    def test_compatibility_cannot_be_omitted_or_filled_with_one_os(self):
+        receipt, evidence = self.receipt(), self.evidence()
+        for field in ('compatibility', 'macos-14-clean-install'):
+            changed = copy.deepcopy(evidence)
+            if field == 'compatibility':
+                del changed[field]
+            else:
+                changed['compatibility'][field]['macOS'] = '26.6'
+            with self.assertRaises(ValueError):
+                official.acceptance(changed, receipt)
 
     def test_download_tampering_fails_before_mounting_or_execution(self):
         with tempfile.TemporaryDirectory() as temporary:
