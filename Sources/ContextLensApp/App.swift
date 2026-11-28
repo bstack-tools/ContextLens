@@ -45,9 +45,7 @@ import ScreenCaptureKit
         Task {
             defer { terminationPending = false }
             let saved = model.recording || model.stopping ? await model.stop() : await model.saveSession()
-            guard saved else { sender.reply(toApplicationShouldTerminate: false); return }
-            do { try model.purgeDeletedFrames(); sender.reply(toApplicationShouldTerminate: true) }
-            catch { model.error = error.localizedDescription; sender.reply(toApplicationShouldTerminate: false) }
+            sender.reply(toApplicationShouldTerminate: saved)
         }
         return .terminateLater
     }

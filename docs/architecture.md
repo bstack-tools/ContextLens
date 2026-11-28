@@ -27,3 +27,7 @@ The exported context brief is self-contained, with exact user instructions and o
 The benchmark's Python harness and Node/Playwright evaluator are independent of application internals. The browser fixture capture utility drives the CLI's production replay/export path; it never changes production code. Provider traces are normalized separately. No inferred intent or model invocation is required to compile a package.
 
 CaptureProcessor ignores stale samples before replacing pending data and commits selector/sequence changes only after PNG persistence succeeds. Export cancellation is checked before/within staging and before publication. Geometry and luminance-buffer sizes are validated before drawing/allocation. Unified logs contain static operation messages and numeric timings/counts only; see [diagnostics](diagnostics.md).
+
+## Interrupted capture files
+
+Capture writes an image and then replaces session metadata. An interrupted process can leave a complete image without a timeline entry. Reopen inspects a bounded set of references in the background. The inspector distinguishes valid, missing, corrupt, unreadable, unsupported, wrong-size and unchecked references. It reports extra regular frame files when it can establish their identities. Quit saves metadata and retains existing images. Explicit session removal and age-based retention remain available. This policy neither reconstructs missing timeline metadata nor provides multi-file or power-loss durability.
