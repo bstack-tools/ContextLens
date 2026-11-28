@@ -51,6 +51,7 @@ import ContextLensCapture
     @Published var retentionDays = UserDefaults.standard.object(forKey: "retentionDays") as? Int ?? 30 { didSet { UserDefaults.standard.set(retentionDays, forKey: "retentionDays") } }
     private var history = SessionHistory()
     private let log = Logger(subsystem: "dev.contextlens.app", category: "App")
+    private var inspectionTask: Task<Void, Never>?
     private var editorTask: Task<Void, Never>?
     private var editorRequest: EditorRenderRequest?
     private let acquisitionLane = CaptureAcquisitionLane()
@@ -85,7 +86,7 @@ import ContextLensCapture
         let args = CommandLine.arguments
         if let i = args.firstIndex(of: "--session"), args.indices.contains(i+1) {
             let folder = URL(fileURLWithPath: args[i+1])
-            do { session = try SessionStore.load(from: folder); root = folder; selectedFrameID = session.frames.last?.id; mainTab = .markUp; status = "Session opened." }
+            do { session = try SessionStore.load(from: folder); root = folder; selectedFrameID = session.frames.last?.id; mainTab = .markUp; inspectOpenedSession() }
             catch { self.error = error.localizedDescription }
         }
         // Test launches can open a specific state (`--frame frame-002`).
@@ -452,8 +453,21 @@ import ContextLensCapture
             error = "Save Session must finish recovering the current capture before opening another session."; return
         }
         guard let folder = chooseFolder(message: "Choose a local ContextLens session folder") else { return }
-        do { try save(); let loaded = try SessionStore.load(from: folder); session = loaded; root = folder; processor = nil; captureCompletion = nil; sourceRevision += 1; history.reset(); exportURL = nil; select(session.frames.first?.id); mainTab = .review; status = "Session opened." }
+        do { try save(); let loaded = try SessionStore.load(from: folder); session = loaded; root = folder; processor = nil; captureCompletion = nil; sourceRevision += 1; history.reset(); exportURL = nil; select(session.frames.first?.id); mainTab = .review; inspectOpenedSession() }
         catch { self.error = error.localizedDescription }
+    }
+    private func inspectOpenedSession() {
+        inspectionTask?.cancel()
+        guard let root else { return }
+        let opened = session
+        status = "Session opened."
+        inspectionTask = Task { [weak self] in
+            let worker = Task.detached(priority: .utility) { SessionImageInspection.inspect(opened, in: root) }
+            let inspection = await withTaskCancellationHandler { await worker.value } onCancel: { worker.cancel() }
+            guard let self, !Task.isCancelled, self.root == root, self.session == opened,
+                  self.status == "Session opened." else { return }
+            self.status = inspection.message
+        }
     }
     func editTask(_ text: String) {
         guard (session.task ?? "") != text else { return }
@@ -516,13 +530,11 @@ import ContextLensCapture
     }
     var canDeleteSession: Bool {
         guard let root else { return false }
-        let base = storageBase.resolvingSymlinksInPath().standardizedFileURL.path
-        let path = root.resolvingSymlinksInPath().standardizedFileURL.path
-        return root.lastPathComponent == session.id && path.hasPrefix(base + "/")
+        return ManagedSessions.canDelete(root, id: session.id, in: storageBase)
     }
     func deleteSession() {
         guard !recording, !stopping, !busy, let root, canDeleteSession else { error = "Only sessions in the configured storage folder can be deleted here. Manage externally opened folders in Finder."; return }
-        do { try FileManager.default.removeItem(at: root); self.root = nil; session = Session(); processor = nil; captureCompletion = nil; selectedFrameID = nil; editorImage = nil; history.reset(); status = "Local session deleted. Exported copies are separate." }
+        do { try ManagedSessions.delete(root, id: session.id, in: storageBase); self.root = nil; session = Session(); processor = nil; captureCompletion = nil; selectedFrameID = nil; editorImage = nil; history.reset(); status = "Local session deleted. Exported copies are separate." }
         catch { self.error = error.localizedDescription }
     }
     func burnLocalRedactions() {
@@ -545,29 +557,11 @@ import ContextLensCapture
             self.error = error.localizedDescription
         }
     }
-    func purgeDeletedFrames() throws {
-        guard canDeleteSession, let root else { return }
-        let folder = root.appendingPathComponent("frames")
-        let retained = Set(session.frames.map(\.imagePath))
-        guard FileManager.default.fileExists(atPath: folder.path) else { return }
-        for image in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) {
-            let name = image.lastPathComponent
-            if name.hasPrefix("frame-"), image.pathExtension == "png", !retained.contains("frames/" + name) {
-                try FileManager.default.removeItem(at: image)
-            }
-        }
-    }
     func pruneSessions() {
         guard !recording, !stopping, !busy else { return }
         do {
-            let fm = FileManager.default
-            let folders = try fm.contentsOfDirectory(at: storageBase, includingPropertiesForKeys: nil)
-            let cutoff = Date().addingTimeInterval(-Double(retentionDays)*86400)
-            var count = 0
-            for folder in folders where folder != root {
-                guard Session.safeName(folder.lastPathComponent), let s = try? SessionStore.load(from: folder), folder.lastPathComponent == s.id, s.createdAt < cutoff else { continue }
-                try fm.removeItem(at: folder); count += 1
-            }
+            let cutoff = Date().addingTimeInterval(-Double(retentionDays) * 86400)
+            let count = try ManagedSessions.removeExpired(in: storageBase, active: root, before: cutoff)
             status = "Deleted \(count) local sessions older than \(retentionDays) days."
         } catch { self.error = error.localizedDescription }
     }

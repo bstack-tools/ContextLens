@@ -14,6 +14,14 @@ import ContextLensCapture
                 let root = URL(fileURLWithPath: args[1]); let s = try SessionStore.load(from: root)
                 for f in s.frames { let img = try Images.load(SessionStore.resolve(f.imagePath, in: root)); guard img.width == f.width, img.height == f.height else { throw LensError.invalid("Image dimensions mismatch.") } }
                 print("Valid session: \(s.frames.count) frames, \(s.annotations.count) annotations")
+            case "inspect-session":
+                guard args.count == 2 else { throw LensError.invalid("Usage: contextlens-cli inspect-session SESSION_FOLDER") }
+                let root = URL(fileURLWithPath: args[1])
+                let session = try SessionStore.load(from: root)
+                let inspection = SessionImageInspection.inspect(session, in: root)
+                let encoder = JSONEncoder()
+                encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+                print(String(decoding: try encoder.encode(inspection), as: UTF8.self))
             case "export":
                 guard args.count >= 3 else { throw LensError.invalid("Usage: contextlens-cli export SESSION_FOLDER NEW_EXPORT_FOLDER [--all-frames] [--keep-duplicates]") }
                 let flags = Set(args.dropFirst(3))
@@ -85,6 +93,7 @@ import ContextLensCapture
                   --help, -h
                   demo NEW_SESSION_FOLDER
                   validate SESSION_FOLDER
+                  inspect-session SESSION_FOLDER
                   export SESSION_FOLDER NEW_EXPORT_FOLDER [--all-frames] [--keep-duplicates]
                   replay EVENTS_JSON NEW_SESSION_FOLDER
                   profile
