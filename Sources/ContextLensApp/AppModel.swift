@@ -75,8 +75,9 @@ import ContextLensCapture
     private var processor: CaptureProcessor?
     var frame: Frame? { session.frames.first { $0.id == selectedFrameID } }
     var annotations: [Annotation] { session.annotations.filter { $0.frameID == selectedFrameID } }
-    var canUndo: Bool { history.canUndo }
-    var canRedo: Bool { history.canRedo }
+    var editingLocked: Bool { recording || stopping || captureCompletion?.needsRecovery == true }
+    var canUndo: Bool { !editingLocked && history.canUndo }
+    var canRedo: Bool { !editingLocked && history.canRedo }
     var selectedCount: Int { session.frames.filter(\.selected).count }
     var issueCount: Int {
         let included = Set(session.frames.filter(\.selected).map(\.id))
@@ -385,7 +386,7 @@ import ContextLensCapture
         do { try save() } catch { self.error = error.localizedDescription }
     }
     func add(region: Region, points: [Point]) {
-        guard let selectedFrameID, !recording, !stopping, AnnotationKind.drawingTools.contains(tool) else { return }
+        guard !editingLocked, let selectedFrameID, AnnotationKind.drawingTools.contains(tool) else { return }
         do {
             var edited = session
             let id = try edited.addAnnotation(frameID: selectedFrameID, kind: tool, region: region, points: points)
@@ -397,10 +398,11 @@ import ContextLensCapture
         catch { self.error = error.localizedDescription }
     }
     func editIssue(_ id: String, text: String) {
-        guard let i = session.annotations.firstIndex(where: { $0.id == id }), session.annotations[i].instruction != text else { return }
+        guard !editingLocked, let i = session.annotations.firstIndex(where: { $0.id == id }), session.annotations[i].instruction != text else { return }
         checkpoint(); session.annotations[i].instruction = text; changed()
     }
     func editRegion(_ id: String, region: Region) {
+        guard !editingLocked else { return }
         do { try region.validate(); guard let i = session.annotations.firstIndex(where: { $0.id == id }) else { return }; checkpoint()
             let old = session.annotations[i].region
             session.annotations[i].points = session.annotations[i].points.map { p in
@@ -410,30 +412,31 @@ import ContextLensCapture
             session.annotations[i].region = region; changed() }
         catch { self.error = error.localizedDescription }
     }
-    func removeIssue(_ id: String) { checkpoint(); session.annotations.removeAll { $0.id == id }; selectedIssueID = nil; changed() }
+    func removeIssue(_ id: String) { guard !editingLocked else { return }; checkpoint(); session.annotations.removeAll { $0.id == id }; selectedIssueID = nil; changed() }
     func undo() {
-        guard let previous = history.undo(session) else { return }; session = previous; reconcileSelection(); changed()
+        guard !editingLocked, let previous = history.undo(session) else { return }; session = previous; reconcileSelection(); changed()
     }
     func redo() {
-        guard let next = history.redo(session) else { return }; session = next; reconcileSelection(); changed()
+        guard !editingLocked, let next = history.redo(session) else { return }; session = next; reconcileSelection(); changed()
     }
     private func reconcileSelection() {
         selectedFrameID = FrameSelection.resolve(selectedFrameID, in: session)
         if !session.annotations.contains(where: { $0.id == selectedIssueID && $0.frameID == selectedFrameID }) { selectedIssueID = nil }
     }
-    func toggleFrame(_ id: String) { guard let i = session.frames.firstIndex(where: { $0.id == id }) else { return }; checkpoint(); session.frames[i].selected.toggle(); changed() }
-    func renameFrame(_ id: String, name: String) { guard let i = session.frames.firstIndex(where: { $0.id == id }) else { return }; checkpoint(); session.frames[i].name = name; changed() }
+    func toggleFrame(_ id: String) { guard !editingLocked, let i = session.frames.firstIndex(where: { $0.id == id }) else { return }; checkpoint(); session.frames[i].selected.toggle(); changed() }
+    func renameFrame(_ id: String, name: String) { guard !editingLocked, let i = session.frames.firstIndex(where: { $0.id == id }) else { return }; checkpoint(); session.frames[i].name = name; changed() }
     func moveFrame(_ id: String, by offset: Int) {
-        guard let i = session.frames.firstIndex(where: { $0.id == id }), session.frames.indices.contains(i+offset) else { return }
+        guard !editingLocked, let i = session.frames.firstIndex(where: { $0.id == id }), session.frames.indices.contains(i+offset) else { return }
         checkpoint(); session.frames.swapAt(i, i+offset); changed()
     }
     func deleteFrame(_ id: String) {
+        guard !editingLocked else { return }
         checkpoint(); session.frames.removeAll { $0.id == id }; session.annotations.removeAll { $0.frameID == id }
         select(session.frames.first?.id); changed()
         // File remains only in the private session directory until session deletion, allowing undo.
     }
     func importFrame() {
-        guard !recording, !stopping, !busy else { return }
+        guard !editingLocked, !busy else { return }
         let panel = NSOpenPanel(); panel.allowedContentTypes = [.png, .jpeg, .webP]; panel.canChooseDirectories = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
@@ -470,6 +473,7 @@ import ContextLensCapture
         }
     }
     func editTask(_ text: String) {
+        guard !editingLocked else { return }
         guard (session.task ?? "") != text else { return }
         checkpoint(); session.task = text.isEmpty ? nil : text; exportURL = nil
         do { try save() } catch { self.error = error.localizedDescription }
@@ -538,7 +542,7 @@ import ContextLensCapture
         catch { self.error = error.localizedDescription }
     }
     func burnLocalRedactions() {
-        guard !recording, !stopping, !busy, let root else { return }
+        guard !editingLocked, !busy, let root else { return }
         do {
             try Images.validateLocalRedactionSources(session, in: root)
             for frame in session.frames {

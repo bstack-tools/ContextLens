@@ -292,11 +292,11 @@ struct ReviewView: View {
         if model.session.frames.isEmpty {
             EmptyState(title: "No states yet", message: "Capture one window to record its states, or import a screenshot you already have.") {
                 Button("New capture") { CapturePanelController.shared.show() }.buttonStyle(.lens(.primary, height: 38))
-                Button("Import screenshot", action: model.importFrame).buttonStyle(.lens(.ghost, height: 38)).disabled(model.recording)
+                Button("Import screenshot", action: model.importFrame).buttonStyle(.lens(.ghost, height: 38)).disabled(model.editingLocked)
             }
             .onAppear { enlargedID = nil }
         } else {
-            content.disabled(model.recording)
+            content.disabled(model.editingLocked)
                 .overlay {
                     Group {
                         if previewFrameID != nil { Lightbox(frameID: $enlargedID) }
@@ -574,7 +574,7 @@ struct MarkUpView: View {
                 }
                 MarksPanel().frame(width: 330)
             }
-            .disabled(model.recording)
+            .disabled(model.editingLocked)
             .task {
                 // macOS focuses the first note field on appear; stray typing would edit a mark.
                 try? await Task.sleep(nanoseconds: 50_000_000)
