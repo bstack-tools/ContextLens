@@ -70,7 +70,7 @@ import ContextLensCapture
     private var targetBounds: CGRect = .zero
     private var targetProcessID: pid_t?
     private var targetWindowID: CGWindowID?
-    private var startedAt = Date()
+    private var captureClock = CaptureElapsedTime()
     private var processor: CaptureProcessor?
     var frame: Frame? { session.frames.first { $0.id == selectedFrameID } }
     var annotations: [Annotation] { session.annotations.filter { $0.frameID == selectedFrameID } }
@@ -166,7 +166,7 @@ import ContextLensCapture
                         targetBounds = current.window.frame
                         targetFrame = current.window.frame
                     }
-                    let now = Int(Date().timeIntervalSince(startedAt) * 1000)
+                    let now = captureClock.milliseconds()
                     let requestManual = manual; manual = false
                     updateScrollActivity()
                     if let frame = try await worker.process(image: sample.0, at: now, scale: sample.1,
@@ -181,7 +181,9 @@ import ContextLensCapture
                 }, save: { [self] in try save() }, removeResources: { [self] in
                     recording = false; stopping = true; removeEventMonitors()
                 }, began: { [self] in
-                    startedAt = Date(); captureStartedAt = startedAt; installEventMonitors()
+                    captureClock = CaptureElapsedTime()
+                    captureStartedAt = Date()
+                    installEventMonitors()
                 }, missingReason: {
                     NSRunningApplication(processIdentifier: target.processID)?.isTerminated != false ? .applicationExited : .targetUnavailable
                 }, classify: { [self] failure in
@@ -298,7 +300,7 @@ import ContextLensCapture
                         let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary) else { return false }
                   return rect.contains(p)
               }), let number = front[kCGWindowNumber as String] as? UInt32, number == targetWindowID else { return }
-        let ms = Int(Date().timeIntervalSince(startedAt)*1000)
+        let ms = captureClock.milliseconds()
         var caption = "mouse release at \(ms) ms"
         var label: String?
         if Permissions.accessibility {

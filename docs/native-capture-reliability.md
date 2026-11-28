@@ -41,3 +41,6 @@ There is no display filter or alternate-window capture path. The production sele
 Run `scripts/verify.sh` for deterministic lifecycle, identity, processor/persistence, cancellation, failure/retry and closure-polling tests. Use [isolated acceptance](beta-acceptance.md#candidate-closure-diagnostics-isolated-environment-only) for the optional non-key/key/style probe comparison and [native testing](native-testing.md) for the end-to-end matrix. Record exact source, executable hash, OS, timing and raw outcomes privately. A legacy probe failure is not erased by a later successful production test; neither proves immediate OS enumeration.
 
 [Coverage](testing-coverage.md) distinguishes deterministic tests from native event, permission and dialog boundaries. No bounded WindowServer closure latency, mixed-display coverage or sustained real-workload performance is claimed.
+
+
+Frame and click-description timestamps share one active-uptime origin established after the start delay. System sleep is excluded from elapsed capture milliseconds. The recording display and session creation date use wall-clock dates. Frame time is observed at sample acceptance and click-description time at handler delivery. Neither measures the physical input time or the compositor presentation time.
