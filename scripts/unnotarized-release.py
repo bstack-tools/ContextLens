@@ -30,6 +30,13 @@ CASES = ('gatekeeper-first-launch', 'open-anyway', 'screen-recording-denied',
          'dmg-finder-dark', 'dmg-drag-install-eject-launch')
 
 
+COMPATIBILITY = (
+    'macos-14-clean-install', 'current-macos-clean-install', 'upgrade-previous-preview',
+    'existing-session-round-trip', 'embedded-cli', 'screen-recording-grant',
+    'mixed-scale-displays', 'sleep-wake-capture',
+)
+
+
 def release_input_identity(revision):
     """Inventory the tracked dependency closure; unknown inputs are protected.
 
@@ -173,13 +180,29 @@ def verify_assets(output):
     return receipt
 
 
+def draft_acceptance(candidate):
+    """Bind a pending record to verified package bytes."""
+    receipt = verify_assets(candidate)
+    identity = ('version', 'build', 'sourceCommit', 'bundleInventorySHA256', 'assets')
+    def pending(names):
+        return {name: dict(status='pending', observation='', evidence='') for name in names}
+
+    compatibility = pending(COMPATIBILITY)
+    for row in compatibility.values():
+        row['macOS'] = None
+    return dict(schemaVersion=2, **{key: receipt[key] for key in identity},
+                isolatedEnvironment=False, testedBy=None, testedAt=None, macOS=None, architecture=None,
+                blockers=['Isolated interactive acceptance is pending.'],
+                cases=pending(CASES), compatibility=compatibility)
+
+
 def descriptive(value, minimum=4):
     return isinstance(value, str) and len(value.strip()) >= minimum and value.strip().lower() not in {
         'pending', 'todo', 'unknown', 'not run', 'n/a', 'example', 'placeholder'}
 
 
 def acceptance(evidence, receipt):
-    require(evidence.get('schemaVersion') == 1 and evidence.get('isolatedEnvironment') is True,
+    require(evidence.get('schemaVersion') == 2 and evidence.get('isolatedEnvironment') is True,
             'Verified isolated interactive acceptance is required')
     for key in ['version', 'build', 'sourceCommit', 'bundleInventorySHA256', 'assets']:
         require(evidence.get(key) == receipt.get(key), 'Acceptance differs from candidate: ' + key)
@@ -199,6 +222,20 @@ def acceptance(evidence, receipt):
         require(isinstance(case, dict) and case.get('status') == 'pass' and
                 descriptive(case.get('observation'), 16) and descriptive(case.get('evidence')),
                 'Missing verified manual result: ' + name)
+    compatibility = evidence.get('compatibility')
+    require(isinstance(compatibility, dict) and set(compatibility) == set(COMPATIBILITY),
+            'Every compatibility observation is required')
+    for name, row in compatibility.items():
+        require(isinstance(row, dict) and row.get('status') == 'pass'
+                and descriptive(row.get('observation'), 16) and descriptive(row.get('evidence')),
+                'Missing compatibility observation: ' + name)
+        version = row.get('macOS')
+        require(isinstance(version, str) and re.fullmatch(r'\d+\.\d+(?:\.\d+)?', version)
+                and int(version.split('.')[0]) >= 14, 'Invalid compatibility test OS: ' + name)
+    require(compatibility['macos-14-clean-install']['macOS'].split('.')[0] == '14',
+            'A macOS 14 clean install must be observed')
+    require(int(compatibility['current-macos-clean-install']['macOS'].split('.')[0]) > 14,
+            'A separate current supported macOS clean install must be observed')
     # These attestations are maintainer-reviewed observations, not machine proof of a GUI interaction.
     return evidence
 
@@ -279,6 +316,7 @@ def main():
     provenance = commands.add_parser('provenance'); provenance.add_argument('app')
     packaging = commands.add_parser('package'); packaging.add_argument('app'); packaging.add_argument('output')
     check = commands.add_parser('verify-assets'); check.add_argument('output')
+    draft = commands.add_parser('draft-acceptance'); draft.add_argument('candidate')
     inputs = commands.add_parser('input-identity'); inputs.add_argument('revision', nargs='?', default='HEAD')
     preflight = commands.add_parser('preflight'); preflight.add_argument('version')
     promote = commands.add_parser('publish'); promote.add_argument('output'); promote.add_argument('evidence'); promote.add_argument('candidate_run_id')
@@ -286,6 +324,7 @@ def main():
     if args.command == 'provenance': write_provenance(args.app)
     elif args.command == 'package': print(json.dumps(package(args.app, args.output), indent=2))
     elif args.command == 'verify-assets': print(json.dumps(verify_assets(args.output), indent=2))
+    elif args.command == 'draft-acceptance': print(json.dumps(draft_acceptance(args.candidate), indent=2))
     elif args.command == 'preflight': unused_version(args.version)
     elif args.command == 'input-identity': print(json.dumps(release_input_identity(args.revision), indent=2))
     elif args.command == 'publish': publish(args.output, args.evidence, args.candidate_run_id)
