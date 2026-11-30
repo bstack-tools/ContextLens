@@ -4,7 +4,7 @@ import ApplicationServices
 guard ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true", CGPreflightScreenCaptureAccess() else { exit(2) }
 _ = NSApplication.shared
 let args = CommandLine.arguments
-guard args.count == 3, FileManager.default.fileExists(atPath: args[1] + "/.background/background.tiff") else { exit(3) }
+guard args.count == 3, FileManager.default.fileExists(atPath: args[1] + "/ContextLens.app/Contents/Resources/InstallerBackground.tiff") else { exit(3) }
 guard let finder = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == "com.apple.finder" }) else { exit(4) }
 let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
 let matches = list.filter { ($0[kCGWindowOwnerPID as String] as? Int32) == finder.processIdentifier && ($0[kCGWindowName as String] as? String) == "ContextLens" }
