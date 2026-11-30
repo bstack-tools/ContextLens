@@ -16,6 +16,7 @@ import ContextLensCapture
     @Published var selectedIssueID: String?
     @Published var recording = false
     @Published var stopping = false
+    @Published private(set) var capturePaused = false
     @Published var busy = false
     @Published var error: String? { didSet { if error != nil { log.error("Operation failed; details shown only in the app") } } }
     @Published var status = "Choose a window to begin."
@@ -74,6 +75,10 @@ import ContextLensCapture
     private var targetWindowID: CGWindowID?
     private var captureClock = CaptureElapsedTime()
     private var processor: CaptureProcessor?
+    private let workspaceNotifications = NSWorkspace.shared.notificationCenter
+    private var sleepObservers: [NSObjectProtocol] = []
+    private var systemSleeping = false
+    var captureElapsedMS: Int? { captureStartedAt == nil ? nil : captureClock.milliseconds() }
     var frame: Frame? { session.frames.first { $0.id == selectedFrameID } }
     var annotations: [Annotation] { session.annotations.filter { $0.frameID == selectedFrameID } }
     var editingLocked: Bool { recording || stopping || captureCompletion?.needsRecovery == true }
@@ -85,6 +90,20 @@ import ContextLensCapture
         return session.annotations.filter { $0.kind != .redaction && included.contains($0.frameID) }.count
     }
     init() {
+        for (name, sleeping) in [(NSWorkspace.willSleepNotification, true), (NSWorkspace.didWakeNotification, false)] {
+            sleepObservers.append(workspaceNotifications.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.systemSleeping = sleeping
+                    self.captureRun?.setSuspended(sleeping)
+                    if self.recording && sleeping {
+                        self.capturePaused = true
+                        self.targetFrame = nil
+                        self.status = "Capture paused while the Mac sleeps. The same window will resume after wake and unlock."
+                    }
+                }
+            })
+        }
         let args = CommandLine.arguments
         if let i = args.firstIndex(of: "--session"), args.indices.contains(i+1) {
             let folder = URL(fileURLWithPath: args[i+1])
@@ -100,6 +119,9 @@ import ContextLensCapture
            let tab = MainTab.allCases.first(where: { $0.rawValue.lowercased().replacingOccurrences(of: " ", with: "-") == args[i+1].lowercased() }) {
             mainTab = tab
         }
+    }
+    deinit {
+        for observer in sleepObservers { workspaceNotifications.removeObserver(observer) }
     }
     func refresh(userInitiated: Bool = false) async {
         switch acquisitionLane.pickerRefreshAdmission(captureActive: recording || stopping,
@@ -166,6 +188,7 @@ import ContextLensCapture
             var selector = FrameSelector(); selector.sensitivity = sensitivity; selector.deduplicate = deduplicate; selector.maximumFrames = maximumFrames
             let worker = CaptureProcessor(root: destination, selector: selector); processor = worker; captureCompletion = nil
             pickerRefreshNotice = nil
+            capturePaused = false
             recording = true; status = delaySeconds > 0 ? "Capture starts in \(delaySeconds) seconds…" : "Recording selected window"
             captureStartedAt = nil; targetFrame = chosen.window.frame
             let eventGeneration = captureEvents.begin()
@@ -208,12 +231,24 @@ import ContextLensCapture
                     let reason = WindowCapture.endReason(for: failure)
                     if reason == .permissionDenied { screenAccess = ScreenAccessState(error: failure, permissionDenied: true) }
                     return reason
+                }, samplingAllowed: { [self] in
+                    let available = !systemSleeping && Permissions.captureSessionAvailable
+                    if capturePaused == available {
+                        capturePaused = !available
+                        if available {
+                            status = "Resuming the selected window…"
+                        } else {
+                            targetFrame = nil
+                            status = "Capture paused while the Mac sleeps or is locked. The same window will resume after unlock."
+                        }
+                    }
+                    return available
                 })
             captureRun = run
             captureTask = Task { [self] in
                 let result = await run.run()
                 captureCompletion = result; captureRun = nil; captureTask = nil
-                recording = false; stopping = stopWaiters > 0; captureStartedAt = nil
+                recording = false; capturePaused = false; stopping = stopWaiters > 0; captureStartedAt = nil
                 targetFrame = nil; targetProcessID = nil; targetWindowID = nil
                 mainTab = .review; status = result.status(frameCount: session.frames.count)
                 if acquisitionLane.isBusy {

@@ -1,5 +1,13 @@
 # Native capture lifecycle and closure diagnostics
 
+## Sleep and wake
+
+Capture pauses before system sleep and while the console session is locked or switched out. It retains the selected window and process IDs. After wake and unlock, the loop enumerates again and resumes only that original target. If the target has closed, capture stops and saves the session. Stop remains available while paused and flushes any accepted pending state.
+
+An in-flight OS request can complete after a sleep/wake transition. Its image or interruption error is discarded, and a fresh request uses the original target identity. A normal capture error outside an interruption still stops recording and reports the failure. The recording pill shows Paused during the interruption. Its elapsed timer and saved timestamps use the recording's uptime clock.
+
+Injected tests cover an interrupted request, a complete sleep/wake cycle before a late reply, a locked session, Stop while paused and target closure. Native sleep/wake acceptance must run against the replacement candidate bytes. Earlier v1.0.0 build 7 stopped after a ScreenCaptureKit error on wake and preserved 28 valid states.
+
 The production loop binds one window identity and never falls back to another window or display. For the tested candidate baseline and five pending human security cases, see [release preparation](official-release-preparation.md). Native helpers require a genuine disposable interactive environment; their isolation flag is only an acknowledgment.
 
 ## Closure failure: cause remains unestablished
