@@ -19,6 +19,13 @@ public struct WindowChoice: Identifiable {
 @MainActor public enum Permissions {
     public static var screenRecording: Bool { CGPreflightScreenCaptureAccess() }
     public static var accessibility: Bool { AXIsProcessTrusted() }
+    /// A locked or switched-out desktop cannot supply the selected user's window.
+    public static var captureSessionAvailable: Bool {
+        guard let session = CGSessionCopyCurrentDictionary() as? [String: Any],
+              session[kCGSessionOnConsoleKey as String] as? Bool == true else { return false }
+        // WindowServer includes this flag while the console session is locked.
+        return session["CGSSessionScreenIsLocked"] as? Bool != true
+    }
     public static func requestScreen() { CGRequestScreenCaptureAccess() }
     public static func requestAccessibility() {
         let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary

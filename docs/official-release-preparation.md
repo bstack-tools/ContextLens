@@ -1,6 +1,6 @@
 # Official unnotarized release preparation
 
-The published download is the preview [v0.3.1-preview.2](https://github.com/bstack-tools/ContextLens/releases/tag/v0.3.1-preview.2), built from 0.3.1/build 6 source. The first official release targets **v1.0.0 (build 7)** and awaits acceptance. Candidates and previews use ad-hoc signatures. The separate [Developer ID workflow](releasing.md) requires signing, Apple notarization and Gatekeeper verification.
+The published download is the preview [v0.3.1-preview.2](https://github.com/bstack-tools/ContextLens/releases/tag/v0.3.1-preview.2), built from 0.3.1/build 6 source. The first official release targets **v1.0.0 (build 8)** and awaits acceptance. Candidates and previews use ad-hoc signatures. The separate [Developer ID workflow](releasing.md) requires signing, Apple notarization and Gatekeeper verification.
 
 ## Candidate baseline
 

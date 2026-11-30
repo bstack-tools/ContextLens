@@ -59,11 +59,15 @@ public struct CaptureCompletion: Sendable {
     private let began: () -> Void
     private let missingReason: () -> CaptureEndReason
     private let classify: (Error) -> CaptureEndReason
+    private let samplingAllowed: () -> Bool
     private let pause: @MainActor (UInt64) async throws -> Void
     private let delay: UInt64
     private var task: Task<CaptureCompletion, Never>?
     private var requestedReason: CaptureEndReason?
     private var resourcesRemoved = false
+    private var suspensionRequested = false
+    private var suspensionRevision: UInt64 = 0
+    public private(set) var isSuspended = false
     public var isStopping: Bool { requestedReason != nil }
     public init(target: WindowIdentity, delayNanoseconds: UInt64 = 0,
                 acquisitionLane: CaptureAcquisitionLane? = nil,
@@ -74,12 +78,27 @@ public struct CaptureCompletion: Sendable {
                 removeResources: @escaping () -> Void, began: @escaping () -> Void = {},
                 missingReason: @escaping () -> CaptureEndReason = { .targetUnavailable },
                 classify: @escaping (Error) -> CaptureEndReason = { _ in .captureFailed },
+                samplingAllowed: @escaping () -> Bool = { true },
                 pause: @escaping @MainActor (UInt64) async throws -> Void = { try await Task.sleep(nanoseconds: $0) }) {
         lane = acquisitionLane ?? CaptureAcquisitionLane()
         self.target = target; self.delay = delayNanoseconds; self.enumerate = enumerate; self.identity = identity
         self.capture = capture; self.consume = consume; self.flush = flush; self.save = save
         self.removeResources = removeResources; self.began = began; self.missingReason = missingReason
-        self.classify = classify; self.pause = pause
+        self.classify = classify; self.samplingAllowed = samplingAllowed; self.pause = pause
+    }
+    /// Preserve the selected target and finalization while the system cannot capture.
+    public func setSuspended(_ suspended: Bool) {
+        guard suspensionRequested != suspended else { return }
+        suspensionRequested = suspended
+        suspensionRevision &+= 1
+        updateSuspension()
+    }
+    private func updateSuspension() {
+        let suspended = suspensionRequested || !samplingAllowed()
+        if isSuspended != suspended {
+            isSuspended = suspended
+            suspensionRevision &+= 1
+        }
     }
     public func run() async -> CaptureCompletion {
         if Task.isCancelled { cancelSampling() }
@@ -119,13 +138,35 @@ public struct CaptureCompletion: Sendable {
             try checkActive(); began()
             while true {
                 try checkActive()
-                let windows = try await lane.perform(for: generation, enumerate)
-                try checkActive()
-                guard let window = target.selected(in: windows, identity: identity) else {
-                    requestedReason = requestedReason ?? missingReason(); break
+                updateSuspension()
+                if isSuspended {
+                    try await lane.perform(for: generation) { try await pause(250_000_000) }
+                    continue
                 }
-                let sample = try await lane.perform(for: generation) { try await capture(window) }
-                try checkActive()
+                let revision = suspensionRevision
+                let window: Window
+                let sample: Sample
+                do {
+                    let windows = try await lane.perform(for: generation, enumerate)
+                    try checkActive()
+                    updateSuspension()
+                    if isSuspended || revision != suspensionRevision { continue }
+                    guard let selected = target.selected(in: windows, identity: identity) else {
+                        requestedReason = requestedReason ?? missingReason(); break
+                    }
+                    window = selected
+                    sample = try await lane.perform(for: generation) { try await capture(window) }
+                    try checkActive()
+                    updateSuspension()
+                    if isSuspended || revision != suspensionRevision { continue }
+                } catch {
+                    try checkActive()
+                    updateSuspension()
+                    // A request spanning sleep can fail or return an obsolete image.
+                    // Retry the original identity only after capture becomes available.
+                    if isSuspended || revision != suspensionRevision { continue }
+                    throw error
+                }
                 if try await !consume(window, sample) { requestedReason = requestedReason ?? .frameLimit; break }
                 try checkActive()
                 try await lane.perform(for: generation) { try await pause(250_000_000) }

@@ -438,11 +438,15 @@ private struct RecordingPill: View {
                 if model.recording, new > old { cheer() }
             }
             .accessibilityElement()
-            .accessibilityLabel(happy ? "State saved" : "Recording")
+            .accessibilityLabel(model.capturePaused ? "Capture paused" : happy ? "State saved" : "Recording")
             HStack(spacing: 8) {
-                RecordDot(size: 8, color: Color(hex: 0xFF6B70))
-                TimelineView(.periodic(from: .now, by: 1)) { context in
-                    Text(timerText(now: context.date)).font(Lens.font(14, .bold)).monospacedDigit()
+                if model.capturePaused {
+                    Image(systemName: "pause.fill").font(.system(size: 10))
+                } else {
+                    RecordDot(size: 8, color: Color(hex: 0xFF6B70))
+                }
+                TimelineView(.periodic(from: .now, by: 1)) { _ in
+                    Text(timerText).font(Lens.font(14, .bold)).monospacedDigit()
                 }
             }
             HStack(spacing: -12) {
@@ -462,7 +466,7 @@ private struct RecordingPill: View {
                 HStack(spacing: 6) { Text("Snapshot"); Text("⌘⇧S").font(Lens.mono(11)).opacity(0.7) }
             }
             .buttonStyle(.lens(.onDark, height: 36))
-            .disabled(!model.recording)
+            .disabled(!model.recording || model.capturePaused)
             Button { Task { await model.stop() } } label: {
                 HStack(spacing: 6) { Image(systemName: "stop.fill").font(.system(size: 10)); Text("Stop") }
             }
@@ -492,9 +496,10 @@ private struct RecordingPill: View {
         }
     }
 
-    private func timerText(now: Date) -> String {
+    private var timerText: String {
         if model.stopping { return "Saving…" }
-        guard let start = model.captureStartedAt else { return "Starting…" }
-        return formatTimestamp(Int(now.timeIntervalSince(start) * 1000))
+        if model.capturePaused { return "Paused" }
+        guard let elapsed = model.captureElapsedMS else { return "Starting…" }
+        return formatTimestamp(elapsed)
     }
 }
