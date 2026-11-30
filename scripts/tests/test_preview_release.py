@@ -80,7 +80,7 @@ class PreviewSafetyTests(unittest.TestCase):
 
     def test_cask_requires_actual_sha_and_discloses_trust(self):
         with self.assertRaises(ValueError): preview.render_cask(VERSION, 'fake')
-        for version in ['0.3.1', '0.3.1-preview.0', '0.3.1-preview.1;echo x']:
+        for version in [BASE, BASE + '-preview.0', VERSION + ';echo x']:
             with self.subTest(version=version), self.assertRaises(ValueError):
                 preview.render_cask(version, 'a' * 64)
         text = preview.render_cask(VERSION, 'a' * 64)

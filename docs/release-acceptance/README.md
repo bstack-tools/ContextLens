@@ -2,14 +2,14 @@
 
 Official publication requires a completed `docs/release-acceptance/VERSION.json` record. Generate it from the exact candidate so the source, bundle inventory and asset hashes match the files you test.
 
-1. Manually dispatch **Official Unnotarized Candidate and Promotion**, operation `prepare`, with the version in `config/version.json`. Use `main` or the matching `release-candidate/vVERSION` branch, for example `release-candidate/v0.3.1`. The job runs CI, builds one ad-hoc app and verifies both packages. It uploads a 30-day Actions artifact with read-only repository access.
+1. Manually dispatch **Official Unnotarized Candidate and Promotion**, operation `prepare`, with the version in `config/version.json`. Use `main` or the matching `release-candidate/vVERSION` branch, for example `release-candidate/v1.0.0`. The job runs CI, builds one ad-hoc app and verifies both packages. It uploads a 30-day Actions artifact with read-only repository access.
 2. Download that exact candidate artifact. Verify `SHA256SUMS`; retain its ZIP, DMG and `provenance.json` unchanged. On a disposable interactive Mac, use a genuine quarantined download to observe first-launch policy. An Actions download/locally copied app that never receives quarantine cannot prove Gatekeeper first-launch behavior.
 3. Follow every required [beta acceptance step](../beta-acceptance.md), including Low and High capture, selected-window closure with another window present, target-app exit, ContextLens exit during capture, failed save/retry and persisted pending frames. Also inspect the actual Finder installer in light and dark modes and perform the real drag/copy/eject/launch flow. Preserve raw synthetic evidence privately.
-4. Generate the pending schema version 2 record with the [hash-pinned DMG environment](../official-release-preparation.md#prepare-verify-accept-promote). For 0.3.1, run this from the repository root. This verifies the assets before creating the draft and preserves an existing acceptance record.
+4. Generate the pending schema version 2 record with the [hash-pinned DMG environment](../official-release-preparation.md#prepare-verify-accept-promote). For 1.0.0, run this from the repository root. This verifies the assets before creating the draft and preserves an existing acceptance record.
 
    ```sh
    contextlens_acceptance_draft=$(.build/dmg-python/bin/python scripts/unnotarized-release.py draft-acceptance CANDIDATE_DIR) &&
-     (set -o noclobber; printf '%s\n' "$contextlens_acceptance_draft" > docs/release-acceptance/0.3.1.json)
+     (set -o noclobber; printf '%s\n' "$contextlens_acceptance_draft" > docs/release-acceptance/1.0.0.json)
    ```
 
    Keep the generated identity fields verbatim. Record a real tester identifier, an ISO 8601 `testedAt` timestamp with timezone offset, macOS version, architecture and `isolatedEnvironment: true`. Fill in every interactive case and [compatibility observation](#compatibility-observations) with the actual result and a safe evidence locator. Describe the actual Gatekeeper warning or decision. If Open Anyway was unnecessary under the recorded policy, state why. Leave unobserved cases pending and clear `blockers` only after resolving the findings.

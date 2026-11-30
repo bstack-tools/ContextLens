@@ -10,7 +10,7 @@ First complete [exact-candidate isolated acceptance](release-acceptance/README.m
 
 ```sh
 gh repo clone Brendan-Lim/homebrew-tap /tmp/contextlens-tap-update
-.build/dmg-python/bin/python scripts/update-homebrew.py 0.3.1 /tmp/contextlens-tap-update --unnotarized-official
+.build/dmg-python/bin/python scripts/update-homebrew.py 1.0.0 /tmp/contextlens-tap-update --unnotarized-official
 python3 /tmp/contextlens-tap-update/scripts/validate.py
 ```
 
@@ -34,7 +34,7 @@ From a clean source checkout matching the release metadata, with `gh` authentica
 
 ```sh
 gh repo clone Brendan-Lim/homebrew-tap /tmp/contextlens-tap-update
-python3 scripts/update-homebrew.py 0.3.1 /tmp/contextlens-tap-update
+python3 scripts/update-homebrew.py 1.0.0 /tmp/contextlens-tap-update
 python3 /tmp/contextlens-tap-update/scripts/validate.py
 ```
 
