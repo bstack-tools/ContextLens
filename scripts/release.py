@@ -25,7 +25,7 @@ def metadata(version=None):
     require(isinstance(data['version'], str) and VERSION.fullmatch(data['version']), 'Version must be X.Y.Z, without leading zeros or suffixes')
     require(type(data['build']) is int and data['build'] > 0, 'Build must be a positive integer')
     require(data['bundleID'] == 'dev.contextlens.app', 'Do not change the established bundle identity')
-    require(data['minimumMacOS'] == '14.0', 'Deployment target must agree with Package.swift and the cask')
+    require(data['minimumMacOS'] == '15.0', 'Deployment target must agree with Package.swift and the cask')
     if version is not None:
         require(version == data['version'], 'Requested version differs from config/version.json')
     return data
@@ -65,7 +65,7 @@ def verify(app, mode='development', notarized=False):
         require(os.access(binary, os.X_OK), 'Missing executable: ' + name)
         require(run('lipo', '-archs', binary).strip() == 'arm64', 'Only arm64 distribution has been verified')
         load = run('otool', '-l', binary)
-        require(re.search(r'\bminos 14\.0(?:\.0)?\b', load), 'Executable deployment target is not macOS 14.0')
+        require(re.search(r'\bminos 15\.0(?:\.0)?\b', load), 'Executable deployment target is not macOS 15.0')
         for library in run('otool', '-L', binary).splitlines()[1:]:
             path = library.strip().split(' (', 1)[0]
             require(path.startswith(('/System/Library/', '/usr/lib/', '@rpath/', '@executable_path/', '@loader_path/')), 'Nonportable linked library')

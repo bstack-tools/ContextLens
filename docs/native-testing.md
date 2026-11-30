@@ -2,7 +2,7 @@
 
 Use a disposable interactive Apple Silicon macOS VM or dedicated test Mac. Preserve the owner's installation, sessions, focus and permissions. `--isolated-native-test` and the Python launcher's `--isolated-environment` acknowledge isolation; they do not create it. Native fixture/input helpers can make windows key.
 
-The [official candidate baseline](official-release-preparation.md) passed 14 exact-byte native engineering cases. Five human security cases remain pending. Repeat applicable engineering checks for every replacement candidate; unit tests, a directly launched executable and pre-existing runner consent cannot prove fresh authorization. macOS 14 runtime, mixed displays and sustained real-workload measurements remain unverified.
+The [official candidate baseline](official-release-preparation.md) passed 14 exact-byte native engineering cases. Five human security cases remain pending. Repeat applicable engineering checks for every replacement candidate; unit tests, a directly launched executable and pre-existing runner consent cannot prove fresh authorization. Minimum-supported macOS 15 runtime, mixed displays and sustained real-workload measurements remain unverified.
 
 ## Automated and fixture checks
 
@@ -27,6 +27,6 @@ Use [exact-candidate acceptance](release-acceptance/README.md) and [the isolated
 - Reorder, rename and deselect states; draw Box/Highlight, edit notes and geometry, zoom, undo/redo, and reopen legacy marks/redactions. Verify stable issue IDs. New redaction creation is absent from the toolbar; use a synthetic legacy session for redaction checks.
 - Save Hand Off, inspect all image derivatives, notes, paths and timeline, and copy/paste the prompt deliberately. Test stale source refusal, refresh/retry, unwritable destinations, spaces/Unicode and no overwrite in throwaway folders. Validate with `python3 scripts/validate_package.py EXPORT`.
 - Inspect the real DMG in Finder Light/Dark and at available display densities; drag/install/eject/launch inside the disposable machine. Follow [installer checks](../distribution/dmg/README.md#real-finder-checks).
-- Record unavailable macOS 14/mixed-display, minimized/Spaces, tiny/transient UI, hotkey conflict and external-app cases as pending. Measure sustained CPU/RSS, keystroke-to-display latency and zoom/pan FPS separately from comparator/image microbenchmarks; see [benchmark instructions](../Benchmarks/README.md).
+- Record unavailable minimum-OS/mixed-display, minimized/Spaces, tiny/transient UI, hotkey conflict and external-app cases as pending. Measure sustained CPU/RSS, keystroke-to-display latency and zoom/pan FPS separately from comparator/image microbenchmarks; see [benchmark instructions](../Benchmarks/README.md).
 
 Keep raw screenshots, sessions and permission observations private. Only reviewed fictional images with explicit publication hashes belong in Git. Do not manufacture a passing human acceptance record or use a source fixture launch as verification of official candidate bytes.

@@ -31,7 +31,7 @@ CASES = ('gatekeeper-first-launch', 'open-anyway', 'screen-recording-denied',
 
 
 COMPATIBILITY = (
-    'macos-14-clean-install', 'current-macos-clean-install', 'upgrade-previous-preview',
+    'macos-15-clean-install', 'current-macos-clean-install', 'upgrade-previous-preview',
     'existing-session-round-trip', 'embedded-cli', 'screen-recording-grant',
     'mixed-scale-displays', 'sleep-wake-capture',
 )
@@ -214,7 +214,7 @@ def acceptance(evidence, receipt):
     require(datetime(2026, 1, 1, tzinfo=timezone.utc) <= tested_at <= datetime.now(timezone.utc), 'Invalid/future acceptance timestamp')
     require(evidence.get('architecture') == 'arm64' and isinstance(evidence.get('macOS'), str)
             and re.fullmatch(r'\d+\.\d+(?:\.\d+)?', evidence['macOS'])
-            and int(evidence['macOS'].split('.')[0]) >= 14, 'Supported test machine required')
+            and int(evidence['macOS'].split('.')[0]) >= 15, 'Supported test machine required')
     cases = evidence.get('cases', {})
     require(isinstance(cases, dict) and set(cases) == set(CASES), 'Every required manual case must be observed')
     for name in CASES:
@@ -231,10 +231,10 @@ def acceptance(evidence, receipt):
                 'Missing compatibility observation: ' + name)
         version = row.get('macOS')
         require(isinstance(version, str) and re.fullmatch(r'\d+\.\d+(?:\.\d+)?', version)
-                and int(version.split('.')[0]) >= 14, 'Invalid compatibility test OS: ' + name)
-    require(compatibility['macos-14-clean-install']['macOS'].split('.')[0] == '14',
-            'A macOS 14 clean install must be observed')
-    require(int(compatibility['current-macos-clean-install']['macOS'].split('.')[0]) > 14,
+                and int(version.split('.')[0]) >= 15, 'Invalid compatibility test OS: ' + name)
+    require(compatibility['macos-15-clean-install']['macOS'].split('.')[0] == '15',
+            'A macOS 15 clean install must be observed')
+    require(int(compatibility['current-macos-clean-install']['macOS'].split('.')[0]) > 15,
             'A separate current supported macOS clean install must be observed')
     # These attestations are maintainer-reviewed observations, not machine proof of a GUI interaction.
     return evidence
@@ -284,7 +284,7 @@ def publish(output, evidence_path, run_id):
     verify_assets(output)
     notes = f'''ContextLens v{receipt['version']}
 
-Official project release · Apple Silicon · macOS 14+
+Official project release · Apple Silicon · macOS 15+
 
 UNNOTARIZED: ad-hoc signed for integrity. No Developer ID signature or Apple notarization.
 Apple has not verified this app. Verify SHA256SUMS and provenance before authorizing.

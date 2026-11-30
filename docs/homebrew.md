@@ -26,7 +26,7 @@ Uninstall only the preview cask using `brew uninstall --cask contextlens-preview
 
 Reopen the saved session and verify annotations/export before deleting any backup. macOS may require fresh authorization for the new signature; follow the normal user-controlled settings flow. An upgrade preserving prior consent is not a fresh-permission acceptance test.
 
-The template uses Homebrew's Cask DSL: macOS Sonoma (14) minimum, arm64 only, the versioned GitHub release ZIP, `app "ContextLens.app"` and a `binary` artifact linking its embedded `Contents/MacOS/contextlens-cli` into Homebrew's `bin`. It has no fake checksum, `:no_check`, Gatekeeper exception, `zap` or private data deletion.
+The template uses Homebrew's Cask DSL: macOS Sequoia (15) minimum, arm64 only, the versioned GitHub release ZIP, `app "ContextLens.app"` and a `binary` artifact linking its embedded `Contents/MacOS/contextlens-cli` into Homebrew's `bin`. It has no fake checksum, `:no_check`, Gatekeeper exception, `zap` or private data deletion.
 
 ## Developer ID path: update after a verified notarized release
 

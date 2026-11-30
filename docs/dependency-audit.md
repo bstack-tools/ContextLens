@@ -1,7 +1,7 @@
 # Dependency and attribution audit
 
 - ContextLens source: independent implementation, MIT (`LICENSE`). No competitor code or bundled assets.
-- Swift/SwiftUI/AppKit/ScreenCaptureKit/CoreGraphics/ImageIO/Carbon/CoreText: platform SDKs supplied by Apple; build dependencies, not vendored source. macOS 14+ is required. SF Symbols and system fonts are used through Apple APIs in the native app, not redistributed as standalone assets.
+- Swift/SwiftUI/AppKit/ScreenCaptureKit/CoreGraphics/ImageIO/Carbon/CoreText: platform SDKs supplied by Apple; build dependencies, not vendored source. macOS 15+ is required. SF Symbols and system fonts are used through Apple APIs in the native app, not redistributed as standalone assets.
 - Runtime Swift Package Manager dependencies: none. No paid service, telemetry SDK, external font, remote image or analytics script.
 - Python benchmark/validation core: standard library. Optional plotting uses Matplotlib 3.9.4 (Matplotlib licence based on PSF); schema cross-check uses jsonschema 4.23.0 (MIT). Their transitive development dependencies remain in local build caches, not app bundles. Skill validation additionally used PyYAML 6.0.2 (MIT).
 - Browser development tests: Microsoft Playwright 1.62.1 (Apache-2.0); Chrome/Chromium supplied separately under their own terms. Fixtures use system CSS fonts and contain no third-party assets. Initial downloads were sandbox-blocked; a permitted retry installed Playwright 1.62.1 locally and produced its lockfile. Initial verification used the preinstalled same-version module; final checks use the pinned local module with installed Chrome. Browser version is recorded in fixture reports.

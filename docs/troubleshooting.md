@@ -4,7 +4,7 @@
 
 The current download is the preview [`v0.3.1-preview.2`](https://github.com/bstack-tools/ContextLens/releases/tag/v0.3.1-preview.2) (ZIP), also installable with `brew install --cask Brendan-Lim/tap/contextlens-preview`. Both are ad-hoc signed and not notarized by Apple. The stable DMG and the `contextlens` cask follow publication of v1.0.0 after [interactive acceptance](release-acceptance/README.md). [Homebrew channels](homebrew.md).
 
-ContextLens is built for macOS 14 Sonoma and later on Apple Silicon. Automated checks run on macOS 15 and macOS 26; macOS 14 itself has not been tested at runtime yet, so please [report](https://github.com/bstack-tools/ContextLens/issues) anything that breaks there.
+ContextLens v1.0 requires macOS 15 Sequoia or later on Apple Silicon. Automated runtime checks cover macOS 15 and macOS 26. macOS 14 is not supported by v1.0.
 
 If a future install conflicts with an existing `ContextLens.app` or CLI, preserve your current app first and inspect `brew list --cask contextlens` and `command -v contextlens-cli`. Do not use `--force` to overwrite a development copy. Normal uninstall must not delete local sessions or exports.
 

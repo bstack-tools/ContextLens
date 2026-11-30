@@ -1,6 +1,6 @@
 # ContextLens — agent guide
 
-ContextLens is a native, local-first macOS 14+ app (SwiftUI + ScreenCaptureKit, SwiftPM, zero production dependencies). It records one chosen window's UI states, lets a person box or highlight what should change, and saves a hand-off package (`context.md`, `manifest.json`, crops, frames) plus a prompt for a coding agent. Nothing is uploaded and no agent runs automatically.
+ContextLens is a native, local-first macOS 15+ app (SwiftUI + ScreenCaptureKit, SwiftPM, zero production dependencies). It records one chosen window's UI states, lets a person box or highlight what should change, and saves a hand-off package (`context.md`, `manifest.json`, crops, frames) plus a prompt for a coding agent. Nothing is uploaded and no agent runs automatically.
 
 Rules every change keeps (privacy, redaction, no window substitution, stable IDs, licensing): [CONTRIBUTING.md](CONTRIBUTING.md). Package format: [docs/export-format.md](docs/export-format.md). Architecture: [docs/architecture.md](docs/architecture.md).
 

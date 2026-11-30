@@ -91,7 +91,7 @@ class OfficialGateTests(unittest.TestCase):
                                                  evidence='isolated-run/case-01') for case in official.CASES},
                     compatibility={case: dict(status='pass',
                         observation='Observed install and use in the isolated compatibility matrix.',
-                        evidence='isolated-run/compatibility', macOS='14.7' if case == 'macos-14-clean-install' else '26.6')
+                        evidence='isolated-run/compatibility', macOS='15.8.2' if case == 'macos-15-clean-install' else '26.6')
                         for case in official.COMPATIBILITY})
 
     def test_missing_acceptance_cannot_publish_or_create_tag(self):
@@ -135,7 +135,7 @@ class OfficialGateTests(unittest.TestCase):
 
     def test_compatibility_cannot_be_omitted_or_filled_with_one_os(self):
         receipt, evidence = self.receipt(), self.evidence()
-        for field in ('compatibility', 'macos-14-clean-install'):
+        for field in ('compatibility', 'macos-15-clean-install'):
             changed = copy.deepcopy(evidence)
             if field == 'compatibility':
                 del changed[field]
@@ -143,6 +143,19 @@ class OfficialGateTests(unittest.TestCase):
                 changed['compatibility'][field]['macOS'] = '26.6'
             with self.assertRaises(ValueError):
                 official.acceptance(changed, receipt)
+
+    def test_macos_14_cannot_attest_v1_compatibility(self):
+        for name in official.COMPATIBILITY:
+            changed = self.evidence()
+            changed['compatibility'][name]['macOS'] = '14.7'
+            with self.subTest(case=name), self.assertRaises(ValueError):
+                official.acceptance(changed, self.receipt())
+
+    def test_current_install_is_separate_from_macos_15_minimum(self):
+        changed = self.evidence()
+        changed['compatibility']['current-macos-clean-install']['macOS'] = '15.8.2'
+        with self.assertRaises(ValueError):
+            official.acceptance(changed, self.receipt())
 
     def test_download_tampering_fails_before_mounting_or_execution(self):
         with tempfile.TemporaryDirectory() as temporary:

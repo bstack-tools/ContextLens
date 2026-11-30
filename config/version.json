@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "build": 8,
+  "build": 9,
   "bundleID": "dev.contextlens.app",
-  "minimumMacOS": "14.0"
+  "minimumMacOS": "15.0"
 }

@@ -10,7 +10,7 @@ cask = root / 'Casks/contextlens.rb'
 text = template.read_text()
 assert text.count('__VERSION__') == text.count('__SHA256__') == 1
 assert ':no_check' not in text
-for stanza in ['depends_on arch: :arm64', 'depends_on macos: ">= :sonoma"', 'app "ContextLens.app"', 'binary "#{appdir}/ContextLens.app/Contents/MacOS/contextlens-cli"']:
+for stanza in ['depends_on arch: :arm64', 'depends_on macos: ">= :sequoia"', 'app "ContextLens.app"', 'binary "#{appdir}/ContextLens.app/Contents/MacOS/contextlens-cli"']:
     assert stanza in text, stanza
 subprocess.run(['ruby', '-c', str(template)], check=True)
 if cask.exists() and 'Unnotarized' not in cask.read_text():
@@ -29,7 +29,7 @@ if official.exists():
     template = official.read_text()
     assert template.count('__VERSION__') == template.count('__SHA256__') == template.count('__ASSET_ID__') == 1
     for stanza in ['cask "contextlens"', 'conflicts_with cask: "contextlens-preview"',
-                   'depends_on arch: :arm64', 'depends_on macos: :sonoma',
+                   'depends_on arch: :arm64', 'depends_on macos: :sequoia',
                    'app "ContextLens.app"', 'binary "#{appdir}/ContextLens.app/Contents/MacOS/contextlens-cli"',
                    'Unnotarized official', 'Open Anyway', 'container type: :zip']:
         assert stanza in template, stanza
@@ -49,7 +49,7 @@ if preview_template.exists():
     preview = preview_template.read_text()
     assert preview.count('__VERSION__') == preview.count('__SHA256__') == 1 and '__ASSET_ID__' not in preview
     for stanza in ['cask "contextlens-preview"', 'conflicts_with cask: "contextlens"',
-                   'depends_on arch: :arm64', 'depends_on macos: :sonoma',
+                   'depends_on arch: :arm64', 'depends_on macos: :sequoia',
                    'app "ContextLens.app"', 'binary "#{appdir}/ContextLens.app/Contents/MacOS/contextlens-cli"',
                    'Unnotarized', 'Open Anyway', 'container type: :zip',
                    'url "https://github.com/bstack-tools/ContextLens/releases/download/v#{version}/ContextLens-#{version}-arm64.zip"']:

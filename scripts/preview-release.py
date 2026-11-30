@@ -130,7 +130,7 @@ def publish(output, version):
     require(all(receipt.get(k) == v for k, v in source().items()), 'Archive source differs from publication source')
     notes = f'''ContextLens {version} — UNNOTARIZED PREVIEW
 
-Apple Silicon (arm64), macOS 14+. Optimized app with embedded contextlens-cli.
+Apple Silicon (arm64), macOS 15+. Optimized app with embedded contextlens-cli.
 Ad-hoc signed for code integrity only. No Developer ID signature, Apple notarization,
 or Gatekeeper acceptance is claimed. Apple has not verified this preview.
 
@@ -146,7 +146,7 @@ SHA-256: {receipt['sha256']}
 
 Automated regression, bundle, architecture, portability and archive checks passed.
 Fresh-user Gatekeeper authorization, Screen Recording and interactive capture/Hand Off
-remain pending. macOS 14 runtime has not been tested; hosted checks use macOS 15.
+remain pending. The minimum supported release is macOS 15; hosted runtime checks use macOS 15 and macOS 26.
 Homebrew availability and installation results: https://github.com/{REPO}/blob/main/docs/preview-releases.md
 '''
     with tempfile.TemporaryDirectory(prefix='contextlens-preview-notes-') as temporary:

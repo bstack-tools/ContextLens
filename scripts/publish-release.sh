@@ -21,10 +21,10 @@ ContextLens $version — Give your AI agent eyes.
 
 Native local-first UI capture, annotation, and coding-agent handoff.
 
-Apple Silicon (arm64), macOS 14 or newer. Built with Developer ID signing,
+Apple Silicon (arm64), macOS 15 or newer. Built with Developer ID signing,
 Hardened Runtime and secure timestamps; Apple notarization, stapling and
 Gatekeeper assessment must pass before this workflow publishes.
-macOS 14 is the deployment target; hosted runtime checks use macOS 15.
+macOS 15 is the deployment target; hosted runtime checks use macOS 15.
 
 Download $asset and verify its SHA-256 using the accompanying checksum.
 The app includes contextlens-cli in Contents/MacOS; --help lists supported commands.

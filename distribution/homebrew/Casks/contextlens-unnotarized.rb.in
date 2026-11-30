@@ -10,7 +10,7 @@ cask "contextlens" do
 
   conflicts_with cask: "contextlens-preview"
   depends_on arch: :arm64
-  depends_on macos: :sonoma
+  depends_on macos: :sequoia
 
   app "ContextLens.app"
   binary "#{appdir}/ContextLens.app/Contents/MacOS/contextlens-cli"

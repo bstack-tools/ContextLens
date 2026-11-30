@@ -1,7 +1,7 @@
 // swift-tools-version: 5.10
 import PackageDescription
 let package = Package(
-    name: "ContextLens", platforms: [.macOS(.v14)],
+    name: "ContextLens", platforms: [.macOS("15.0")],
     products: [.executable(name: "ContextLens", targets: ["ContextLensApp"]),
                .executable(name: "contextlens-cli", targets: ["ContextLensCLI"])],
     targets: [

@@ -56,7 +56,7 @@ python3 scripts/release.py verify-archive /tmp/contextlens-release-assets/Contex
 
 These commands require credentials that were unavailable during setup. They have not been claimed successful. Never pass development archives to the release publisher. `scripts/release.py package` without `--development` requires a properly signed/stapled app and Gatekeeper acceptance.
 
-Signatures and tickets are checked using `codesign --verify --deep --strict`, `xcrun stapler validate` and `spctl --assess --type execute`. Both executables must be arm64, target macOS 14.0, have the expected signing team, Developer ID authority, secure timestamp and runtime flag. The bundle must include its icon, licence, correct version and screen-capture usage string. Dependencies must resolve to system or relative library paths; developer checkout paths are rejected.
+Signatures and tickets are checked using `codesign --verify --deep --strict`, `xcrun stapler validate` and `spctl --assess --type execute`. Both executables must be arm64, target macOS 15.0, have the expected signing team, Developer ID authority, secure timestamp and runtime flag. The bundle must include its icon, licence, correct version and screen-capture usage string. Dependencies must resolve to system or relative library paths; developer checkout paths are rejected.
 
 ## Failure recovery and limits
 
@@ -66,6 +66,6 @@ If publication fails after draft/tag creation, inspect `gh release view vX.Y.Z` 
 
 The process has deterministic version/architecture naming and final-byte checksums. Rebuilding/signing/notarizing can change ZIP bytes and secure timestamps; byte-identical ZIPs across separate builds are **not** claimed. Rehashing an unchanged final file must always agree.
 
-macOS 14 runtime behavior, fresh-user permissions and all interactive release checks remain separate from deployment metadata and unattended CI. Complete [native testing](native-testing.md) before calling a release fully verified. No quarantine removal or Gatekeeper bypass is part of installation.
+Minimum-supported macOS 15 runtime behavior, fresh-user permissions and all interactive release checks remain separate from deployment metadata and unattended CI. Complete [native testing](native-testing.md) before calling a release fully verified. No quarantine removal or Gatekeeper bypass is part of installation.
 
 References checked 8 November 2026: [Apple notarization requirements](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution), [custom notarization workflow](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow), [GitHub runner support](https://docs.github.com/en/actions/reference/runners/github-hosted-runners), [macOS 15 arm64 image toolchain](https://github.com/actions/runner-images/blob/main/images/macos/macos-15-arm64-Readme.md).
