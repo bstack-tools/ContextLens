@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 2,
+  "version": "1.0.0",
+  "build": 10,
+  "sourceCommit": "52087d732107360a588363ab6799d1e008e5bdf9",
+  "bundleInventorySHA256": "3368eb8096b88b814a79212c30ddc7cfe3d8dc08ff42c39017dd27bc901d3d75",
+  "assets": {
+    "ContextLens-1.0.0-arm64.zip": "6387462fffacfba0554d6e7f3cea3ed54516edacb9c0b546ee7d0ea95520d913",
+    "ContextLens-1.0.0-arm64.dmg": "94613e2cd9403c05b965e5f22524eb7740170cec0f1f21722bd41ec84a92b97e"
+  },
+  "isolatedEnvironment": true,
+  "testedBy": "Brendan",
+  "testedAt": "2026-11-30T23:22:02+08:00",
+  "macOS": "27.2.1",
+  "architecture": "arm64",
+  "blockers": [],
+  "cases": {
+    "gatekeeper-first-launch": {
+      "status": "pass",
+      "observation": "Tester saw Apple’s verification warning on launch of the exact build 10 candidate on a MacBook Air.",
+      "evidence": "Private maintainer build 10 interactive test record, 2026-11-30"
+    },
+    "open-anyway": {
+      "status": "pass",
+      "observation": "Tester chose Open Anyway for the build 10 candidate after the Apple verification warning and reported successful launch.",
+      "evidence": "Private maintainer build 10 interactive test record, 2026-11-30"
+    },
+    "screen-recording-denied": {
+      "status": "pass",
+      "observation": "Tester reported passing the build 10 Screen Recording checks, including initial denial.",
+      "evidence": "Private maintainer build 10 interactive test record, 2026-11-30"
+    },
+    "fresh-screen-recording-grant-relaunch": {
+      "status": "pass",
+      "observation": "Tester reported passing the build 10 Screen Recording checks, including grant and capture after reopening.",
+      "evidence": "Private maintainer build 10 interactive test record, 2026-11-30"
+    },
+    "selected-window-low": {
+      "status": "pass",
+      "observation": "Observed on disposable macOS 15.8.2, 26.7.2, 27.0.1 runners with exact build 10. Generated sessions and exported package validated.",
+      "evidence": "https://github.com/bstack-tools/ContextLens/actions/runs/46445475317/attempts/1"
+    },
+    "selected-window-high": {
+      "status": "pass",
+      "observation": "Observed on disposable macOS 15.8.2, 26.7.2, 27.0.1 runners with exact build 10. Generated sessions and exported package validated.",
+      "evidence": "https://github.com/bstack-tools/ContextLens/actions/runs/46445475317/attempts/1"
+    },
+    "review-annotation-undo-redo": {
+      "status": "pass",
+      "observation": "Observed on disposable macOS 15.8.2, 26.7.2, 27.0.1 runners with exact build 10. Generated sessions and exported package validated.",
+      "evidence": "https://github.com/bstack-tools/ContextLens/actions/runs/46445475317/attempts/1"
+    },
+    "handoff-export": {
+      "status": "pass",
+      "observation": "Observed on disposable macOS 15.8.2, 26.7.2, 27.0.1 runners with exact build 10. Generated sessions and exported package validated.",
+      "evidence": "https://github.com/bstack-tools/ContextLens/actions/runs/46445475317/attempts/1"
+    },
+    "session-reopen-recovery": {
+      "status": "pass",
+      "observation": "Observed on disposable macOS 15.8.2, 26.7.2, 27.0.1 runners with exact build 10. Generated sessions and exported package validated.",
+      "evidence": "https://github.com/bstack-tools/ContextLens/actions/runs/46445475317/attempts/1"
+    },
+    "selected-window-closure-no-substitution": {
+      "status": "pass",
+      "observation": "Observed on disposable macOS 15.8.2, 26.7.2, 27.0.1 runners with exact build 10. Generated sessions and exported package validated.",
+      "evidence": "https://github.com/bstack-tools/ContextLens/actions/runs/46445475317/attempts/1"
+    },
+    "target-application-exit": {
+      "status": "pass",
+      "observation": "Observed on disposable macOS 15.8.2, 26.7.2, 27.0.1 runners with exact build 10. Generated sessions and exported package validated.",
+      "evidence": "https://github.com/bstack-tools/ContextLens/actions/runs/46445475317/attempts/1"
+    },
+    "contextlens-exit-during-capture": {
+      "status": "pass",
+      "observation": "Observed on disposable macOS 15.8.2, 26.7.2, 27.0.1 runners with exact build 10. Generated sessions and exported package validated.",
+      "evidence": "https://github.com/bstack-tools/ContextLens/actions/runs/46445475317/attempts/1"
+    },
+    "pending-frame-persistence": {
+      "status": "pass",
+      "observation": "Observed on disposable macOS 15.8.2, 26.7.2 runners with exact build 10. Generated sessions and exported package validated.",
+      "evidence": "https://github.com/bstack-tools/ContextLens/actions/runs/46445475317/attempts/1"
+    },
+    "failed-save-retry": {
+      "status": "pass",
+      "observation": "Observed on disposable macOS 15.8.2, 26.7.2, 27.0.1 runners with exact build 10. Generated sessions and exported package validated.",
+      "evidence": "https://github.com/bstack-tools/ContextLens/actions/runs/46445475317/attempts/1"
+    },
+    "rapid-start-stop": {
+      "status": "pass",
+      "observation": "Observed on disposable macOS 15.8.2, 26.7.2, 27.0.1 runners with exact build 10. Generated sessions and exported package validated.",
+      "evidence": "https://github.com/bstack-tools/ContextLens/actions/runs/46445475317/attempts/1"
+    },
+    "permission-revocation-recovery": {
+      "status": "pass",
+      "observation": "Tester reported passing the build 10 Screen Recording checks, including revocation and recovery.",
+      "evidence": "Private maintainer build 10 interactive test record, 2026-11-30"
+    },
+    "dmg-finder-light": {
+      "status": "pass",
+      "observation": "Observed on disposable macOS 15.8.2, 26.7.2, 27.0.1 runners with exact build 10. Generated sessions and exported package validated.",
+      "evidence": "https://github.com/bstack-tools/ContextLens/actions/runs/46445475317/attempts/1"
+    },
+    "dmg-finder-dark": {
+      "status": "pass",
+      "observation": "Observed on disposable macOS 15.8.2, 26.7.2, 27.0.1 runners with exact build 10. Generated sessions and exported package validated.",
+      "evidence": "https://github.com/bstack-tools/ContextLens/actions/runs/46445475317/attempts/1"
+    },
+    "dmg-drag-install-eject-launch": {
+      "status": "pass",
+      "observation": "Observed on disposable macOS 15.8.2, 26.7.2 runners with exact build 10. Generated sessions and exported package validated.",
+      "evidence": "https://github.com/bstack-tools/ContextLens/actions/runs/46445475317/attempts/1"
+    }
+  },
+  "compatibility": {
+    "macos-15-clean-install": {
+      "status": "pass",
+      "observation": "Exact build 10 copied through Finder to an initially absent /Applications/ContextLens.app on disposable macOS 15.8.2. The disk image ejected and the installed copy launched with a visible window. Fresh security consent is covered separately.",
+      "evidence": "https://github.com/bstack-tools/ContextLens/actions/runs/46445475317/attempts/1",
+      "macOS": "15.8.2"
+    },
+    "current-macos-clean-install": {
+      "status": "pass",
+      "observation": "Tester confirmed the build 10 DMG install flow: copy to Applications, eject the disk image, and open the installed copy under the clean macOS 27.2.1 test account.",
+      "evidence": "Private maintainer build 10 interactive test record, 2026-11-30",
+      "macOS": "27.2.1"
+    },
+    "upgrade-previous-preview": {
+      "status": "pass",
+      "observation": "Both the previous preview 0.3.1-preview.2 and exact build 10 launched after in-place install at /Applications/ContextLens.app.",
+      "evidence": "https://github.com/bstack-tools/ContextLens/actions/runs/46445475317/attempts/1",
+      "macOS": "26.7.2"
+    },
+    "existing-session-round-trip": {
+      "status": "pass",
+      "observation": "The generated preview session reopened with its original frames, annotations and frame hashes.",
+      "evidence": "https://github.com/bstack-tools/ContextLens/actions/runs/46445475317/attempts/1",
+      "macOS": "26.7.2"
+    },
+    "embedded-cli": {
+      "status": "pass",
+      "observation": "The embedded CLI validated the reopened session and displayed its help.",
+      "evidence": "https://github.com/bstack-tools/ContextLens/actions/runs/46445475317/attempts/1",
+      "macOS": "26.7.2"
+    },
+    "screen-recording-grant": {
+      "status": "pass",
+      "observation": "Tester reported the build 10 Screen Recording checks passed.",
+      "evidence": "Private maintainer build 10 interactive test record, 2026-11-30",
+      "macOS": "27.2.1"
+    },
+    "mixed-scale-displays": {
+      "status": "pass",
+      "observation": "Tester reported the build 10 mixed-scale display capture check passed.",
+      "evidence": "Private maintainer build 10 interactive test record, 2026-11-30",
+      "macOS": "27.2.1"
+    },
+    "sleep-wake-capture": {
+      "status": "pass",
+      "observation": "Tester reported the build 10 sleep and wake capture check passed.",
+      "evidence": "Private maintainer build 10 interactive test record, 2026-11-30",
+      "macOS": "27.2.1"
+    }
+  }
+}
