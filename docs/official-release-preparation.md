@@ -16,14 +16,14 @@ The published download is the preview [v0.3.1-preview.2](https://github.com/bsta
 | Release-input SHA-256 | `b82101587ee58ee3369720fcd621dc824f51c6aeab53add29e934f6a4843ecc2` (516 files) |
 | Artifact expiry | 9 December 2026, 18:31:01 SGT |
 
-This identifies a tested baseline, not eligibility for every later main revision. **The repository cleanup changes protected release inputs; after integration, prepare and independently verify a fresh candidate.** Do not promote the baseline artifacts after that change, or reuse their hashes for replacement artifacts. Keep originals and observations as historical regression evidence.
+This historical baseline provides regression evidence. The repository cleanup changed protected release inputs, so prepare and independently verify a fresh candidate from the reviewed source.
 
 Five human security cases remain pending: genuine quarantined first launch, user-controlled Open Anyway, fresh Screen Recording denial, grant/relaunch, and permission revocation/recovery. Automation and existing runner permissions cannot establish these. No passing `docs/release-acceptance/0.3.1.json` exists. macOS 14 runtime, mixed-display behavior and sustained real-workload performance remain unverified; macOS 14.0 is deployment metadata.
 
 ## Prepare, verify, accept, promote
 
-1. Integrate reviewed changes and require green CI and Publication Security on current main. Inspect [release-input freshness](release-acceptance/README.md#candidate-freshness); documentation changes are exempt only when explicitly listed as regular non-executable files in the unchanged policy.
-2. With maintainer authorization, dispatch `.github/workflows/unnotarized-stable.yml`, operation `prepare`, for the unused version in `config/version.json`. Preparation has read-only Contents permission, runs CI, builds one ad-hoc app and packages both formats, and uploads a 30-day artifact. It creates no release or tag.
+1. Review the proposed source changes and run CI and Publication Security. For pre-merge acceptance, use the `release-candidate/vVERSION` branch, matching the unused version in `config/version.json`. Inspect [release-input freshness](release-acceptance/README.md#candidate-freshness) before freezing the candidate commit.
+2. With maintainer authorization, dispatch `.github/workflows/unnotarized-stable.yml`, operation `prepare`, on that release branch or `main`. Preparation has read-only Contents permission, runs CI, builds one ad-hoc app and uploads both packages as a 30-day artifact.
 3. Download that exact artifact into a fresh directory and verify it on an independent Mac:
 
    ```sh
@@ -34,8 +34,8 @@ Five human security cases remain pending: genuine quarantined first launch, user
 
    Install hash-pinned build-only DMG dependencies as described in [installer tooling](../distribution/dmg/README.md). Verification covers source/input provenance, strict signatures, portable embedded CLI, ZIP paths/CRCs, private DMG mount/filesystem/layout, a temporary install copy, clean detach and identical bundle inventories. It cannot prove first-launch security or GUI behavior.
 4. Generate the schema version 2 record from the verified candidate and complete its interactive and compatibility checks. Use [the acceptance procedure](release-acceptance/README.md), [the matrix](beta-acceptance.md) and [native testing](native-testing.md). Preserve synthetic evidence privately. Never reset the owner's TCC, remove quarantine or replace the owner's installation.
-5. Only actual observations reviewed by a maintainer may populate the exact candidate acceptance record. Every required case must pass and name the tested source, assets and bundle inventory. A failed or expired candidate requires new bytes and renewed acceptance.
-6. Promotion is a separate manual operation with the original successful prepare run and typed confirmation. It rechecks freshness and acceptance before any remote mutation, verifies both containers without rebuilding, and refuses existing tags/assets. Do not dispatch it until explicitly authorized.
+5. Record actual observations reviewed by a maintainer for the tested source, assets and bundle inventory. If prepared from a release branch, merge with a merge commit or fast-forward to preserve the candidate commit and its protected inputs in `main` history. Commit the passing acceptance record and require green CI and Publication Security on `main`.
+6. With explicit authorization, dispatch `promote` from `main` with the original successful prepare run and typed confirmation. It rechecks freshness and acceptance before any remote mutation, verifies both containers without rebuilding, and refuses existing tags or assets.
 7. After publication, separately generate, review and test the stable cask from the published ZIP using [Homebrew procedures](homebrew.md). Keep preview assets and the working preview cask intact.
 
 See [installer geometry and reproducible packaging](../distribution/dmg/README.md), [publication security](publication-security.md), [preview downloads](preview-releases.md) and [contribution rules](../CONTRIBUTING.md).

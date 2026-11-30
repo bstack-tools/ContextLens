@@ -240,19 +240,31 @@ def acceptance(evidence, receipt):
     return evidence
 
 
+def candidate_branch(version):
+    return f'release-candidate/v{version}'
+
+
 def candidate_run(info, receipt):
     require(info.get('conclusion') == 'success' and info.get('event') == 'workflow_dispatch'
             and info.get('path') == '.github/workflows/unnotarized-stable.yml'
-            and info.get('head_branch') == 'main' and info.get('head_sha') == receipt['sourceCommit']
+            and info.get('head_branch') in ('main', candidate_branch(receipt['version']))
+            and info.get('head_sha') == receipt['sourceCommit']
             and info.get('repository', {}).get('full_name') == REPO, 'Candidate must come from the successful official manual workflow')
 
 
-def unused_version(version):
+def unused_version(version, *, prepare=False):
     metadata(version)
     require(not run('git', '-C', ROOT, 'status', '--porcelain').strip(), 'Clean checkout required')
-    require(run('git', '-C', ROOT, 'branch', '--show-current').strip() == 'main', 'Release must run on main')
-    run('git', '-C', ROOT, 'fetch', 'origin', 'main', '--tags')
-    require(run('git', '-C', ROOT, 'rev-parse', 'HEAD') == run('git', '-C', ROOT, 'rev-parse', 'origin/main'), 'Use current origin/main')
+    branch = run('git', '-C', ROOT, 'branch', '--show-current').strip()
+    if prepare:
+        designated = candidate_branch(version)
+        require(branch in ('main', designated), f'Preparation must run on main or {designated}')
+    else:
+        require(branch == 'main', 'Release must run on main')
+    remote_ref = f'refs/remotes/origin/{branch}'
+    run('git', '-C', ROOT, 'fetch', 'origin', '--tags', f'+refs/heads/{branch}:{remote_ref}')
+    require(run('git', '-C', ROOT, 'rev-parse', 'HEAD') == run('git', '-C', ROOT, 'rev-parse', remote_ref),
+            f'Use current origin/{branch}')
     require(not run('git', '-C', ROOT, 'tag', '--list', 'v' + version).strip(), 'Version tag already exists')
     pages = json.loads(run('gh', 'api', f'repos/{REPO}/releases', '--paginate', '--slurp'))
     require(not any(r['tag_name'] == 'v' + version for page in pages for r in page), 'Release/draft already exists')
@@ -325,7 +337,7 @@ def main():
     elif args.command == 'package': print(json.dumps(package(args.app, args.output), indent=2))
     elif args.command == 'verify-assets': print(json.dumps(verify_assets(args.output), indent=2))
     elif args.command == 'draft-acceptance': print(json.dumps(draft_acceptance(args.candidate), indent=2))
-    elif args.command == 'preflight': unused_version(args.version)
+    elif args.command == 'preflight': unused_version(args.version, prepare=True)
     elif args.command == 'input-identity': print(json.dumps(release_input_identity(args.revision), indent=2))
     elif args.command == 'publish': publish(args.output, args.evidence, args.candidate_run_id)
 

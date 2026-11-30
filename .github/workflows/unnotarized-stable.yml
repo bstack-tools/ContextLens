@@ -25,7 +25,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   prepare:
-    if: github.ref == 'refs/heads/main' && inputs.operation == 'prepare'
+    if: >-
+      inputs.operation == 'prepare' &&
+      (github.ref == 'refs/heads/main' || github.ref == format('refs/heads/release-candidate/v{0}', inputs.version))
     runs-on: macos-15
     timeout-minutes: 60
     env:
