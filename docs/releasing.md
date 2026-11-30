@@ -33,7 +33,7 @@ The workflow creates an isolated temporary keychain with a random masked passwor
 3. Dispatch the release workflow. For the current metadata the command will be:
 
    ```sh
-   gh workflow run release.yml --repo bstack-tools/ContextLens --ref main -f version=0.3.1
+   gh workflow run release.yml --repo bstack-tools/ContextLens --ref main -f version=1.0.0
    gh run list --repo bstack-tools/ContextLens --workflow release.yml
    ```
 
@@ -51,7 +51,7 @@ With a real Developer ID Application identity in your keychain, set `CONTEXTLENS
 ```sh
 scripts/build-app.sh --distribution --output /tmp/contextlens-signed
 python3 scripts/release.py notarize /tmp/contextlens-signed/ContextLens.app /tmp/contextlens-release-assets --profile ContextLensRelease
-python3 scripts/release.py verify-archive /tmp/contextlens-release-assets/ContextLens-0.3.1-arm64.zip
+python3 scripts/release.py verify-archive /tmp/contextlens-release-assets/ContextLens-1.0.0-arm64.zip
 ```
 
 These commands require credentials that were unavailable during setup. They have not been claimed successful. Never pass development archives to the release publisher. `scripts/release.py package` without `--development` requires a properly signed/stapled app and Gatekeeper acceptance.

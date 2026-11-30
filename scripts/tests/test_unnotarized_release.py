@@ -71,7 +71,7 @@ class OfficialGateTests(unittest.TestCase):
     def test_build_cannot_silently_change_a_requested_signing_channel(self):
         for arguments in [ ['--distribution', '--unnotarized-stable'],
                            ['--unnotarized-stable', '--distribution'],
-                           ['--preview', '0.3.1-preview.1', '--unnotarized-stable'] ]:
+                           ['--preview', f"{official.metadata()['version']}-preview.1", '--unnotarized-stable'] ]:
             result = subprocess.run(['zsh', str(official.ROOT / 'scripts/build-app.sh'), *arguments], capture_output=True, text=True)
             self.assertEqual(result.returncode, 2)
             self.assertIn('Choose exactly one signing channel', result.stderr)
@@ -281,13 +281,14 @@ class ReleaseInputTests(unittest.TestCase):
         receipt = self.receipt()
         self.write('README.md', 'New user-facing copy\n')
         self.write('docs/final-candidate.md', 'New engineering report\n')
-        self.write('docs/release-acceptance/0.3.1.json', '{"synthetic": true}\n')
+        version = official.metadata()['version']
+        self.write(f'docs/release-acceptance/{version}.json', '{"synthetic": true}\n')
         self.commit()
         official.assert_fresh_candidate(receipt, 'HEAD')
         self.assertEqual(official.release_input_identity('HEAD'), receipt['releaseInputs'])
 
     def test_candidate_inputs_stay_valid_after_merge_preserving_candidate_commit(self):
-        self.git('switch', '-q', '-c', 'release-candidate/v0.3.1')
+        self.git('switch', '-q', '-c', official.candidate_branch(official.metadata()['version']))
         self.write('Sources/App/main.swift', 'synthetic candidate source\n'); self.commit()
         candidate = self.git('rev-parse', 'HEAD')
         receipt = dict(sourceCommit=candidate, releaseInputs=official.release_input_identity(candidate))

@@ -47,10 +47,10 @@ Uninstallation and preserved synthetic sessions/exports were verified. Upgrades 
 
 ## Maintainer workflow
 
-The published cask above is 0.3.1-preview.2, built from **0.3.1/build 6** source; [capture reliability](native-capture-reliability.md) separates candidate tests from the older binary. From clean, current `main`, choose an unused preview matching `config/version.json`; the next unused preview is:
+The published cask above is 0.3.1-preview.2, built from **0.3.1/build 6** source. For a future preview, replace `PREVIEW_VERSION` with an unused version in the form `X.Y.Z-preview.N` matching `config/version.json` on clean, current `main`.
 
 ```sh
-gh workflow run preview-release.yml --repo bstack-tools/ContextLens --ref main -f version=0.3.1-preview.3
+gh workflow run preview-release.yml --repo bstack-tools/ContextLens --ref main -f version=PREVIEW_VERSION
 gh run list --repo bstack-tools/ContextLens --workflow preview-release.yml
 ```
 
@@ -64,7 +64,7 @@ Generate the cask only from the actual published prerelease:
 
 ```sh
 gh repo clone Brendan-Lim/homebrew-tap /tmp/contextlens-preview-tap
-python3 scripts/preview-release.py update-tap 0.3.1-preview.3 /tmp/contextlens-preview-tap
+python3 scripts/preview-release.py update-tap PREVIEW_VERSION /tmp/contextlens-preview-tap
 ```
 
 This checks official browser/API URLs, uploaded assets, downloaded checksum, preview trust label, signatures, portable arm64 bundle, receipt and matching source tag before rendering `Casks/contextlens-preview.rb`. It cannot generate a cask for a draft or stable release or a fabricated checksum. It never changes `Casks/contextlens.rb` or its template. Run tap validation, `brew style`, online audit, download verification and the disposable hosted installation check on a candidate branch before publishing the tap's main branch. Then update the status here with evidence. No cross-repository secret is needed; use existing maintainer authorization.

@@ -1,6 +1,6 @@
 # Official unnotarized release preparation
 
-The published download is the preview [v0.3.1-preview.2](https://github.com/bstack-tools/ContextLens/releases/tag/v0.3.1-preview.2), built from 0.3.1/build 6 source. A stable v0.3.1 is **not yet published**; candidates and previews have ad-hoc signatures, no Developer ID and no Apple notarization. No installable stable Homebrew cask exists. The separate [Developer ID workflow](releasing.md) keeps its signing, notarization and Gatekeeper requirements.
+The published download is the preview [v0.3.1-preview.2](https://github.com/bstack-tools/ContextLens/releases/tag/v0.3.1-preview.2), built from 0.3.1/build 6 source. The first official release targets **v1.0.0 (build 7)** and awaits acceptance. Candidates and previews use ad-hoc signatures. The separate [Developer ID workflow](releasing.md) requires signing, Apple notarization and Gatekeeper verification.
 
 ## Candidate baseline
 
@@ -18,7 +18,7 @@ The published download is the preview [v0.3.1-preview.2](https://github.com/bsta
 
 This historical baseline provides regression evidence. The repository cleanup changed protected release inputs, so prepare and independently verify a fresh candidate from the reviewed source.
 
-Five human security cases remain pending: genuine quarantined first launch, user-controlled Open Anyway, fresh Screen Recording denial, grant/relaunch, and permission revocation/recovery. Automation and existing runner permissions cannot establish these. No passing `docs/release-acceptance/0.3.1.json` exists. macOS 14 runtime, mixed-display behavior and sustained real-workload performance remain unverified; macOS 14.0 is deployment metadata.
+Five human security cases on that baseline remained pending: genuine quarantined first launch, user-controlled Open Anyway, fresh Screen Recording denial, grant/relaunch, and permission revocation/recovery. The v1.0.0 candidate requires its own interactive and compatibility checks. macOS 14 runtime, mixed-display behavior and sustained real-workload performance remain unverified. macOS 14.0 is deployment metadata.
 
 ## Prepare, verify, accept, promote
 
@@ -27,7 +27,7 @@ Five human security cases remain pending: genuine quarantined first launch, user
 3. Download that exact artifact into a fresh directory and verify it on an independent Mac:
 
    ```sh
-   gh run download RUN_ID --repo bstack-tools/ContextLens --name official-candidate-0.3.1 --dir CANDIDATE
+   gh run download RUN_ID --repo bstack-tools/ContextLens --name official-candidate-1.0.0 --dir CANDIDATE
    (cd CANDIDATE && shasum -a 256 -c SHA256SUMS)
    .build/dmg-python/bin/python scripts/unnotarized-release.py verify-assets CANDIDATE
    ```

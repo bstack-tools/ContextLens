@@ -45,7 +45,7 @@ Check each image at full size for:
 - [ ] No real names, email addresses, account avatars, notifications or menu-bar items.
 - [ ] No personal paths. Hand Off and window titles must not show `/Users/<name>`.
 - [ ] No other app windows, browser tabs, bookmarks or extensions.
-- [ ] The version is 0.3.1, and the UI is untouched apart from cropping or resizing.
+- [ ] The caption names the captured app version, and the UI is untouched apart from cropping or resizing.
 
 Then put the originals in one folder, for example `~/Desktop/contextlens-shots/`, and tell the agent where they are. The agent will:
 
@@ -62,7 +62,7 @@ Owner-supplied images stay out of the repository until that review passes.
 Keep original downloaded ZIP/DMG bytes and their hashes. Record observations and evidence for the exact candidate using the [generated acceptance record](../release-acceptance/README.md). Automated checks do not supply passing observations.
 
 1. In a disposable macOS VM or spare Mac, download the Actions artifact through the browser. Verify `SHA256SUMS`, version/build and provenance. Keep quarantine; observe the genuine first-launch warning and normal user-controlled **Open Anyway** authorization. Do not disable Gatekeeper or remove quarantine.
-2. Open the real DMG in Finder in Light and Dark modes. Inspect Retina background, labels, icon positions and the Applications shortcut; take E-light/E-dark screenshots. Drag to Applications inside this disposable environment, eject, and launch the installed copy. Confirm **0.3.1 (6)**.
+2. Open the real DMG in Finder in Light and Dark modes. Inspect Retina background, labels, icon positions and the Applications shortcut; take E-light/E-dark screenshots. Drag to Applications inside this disposable environment, eject, and launch the installed copy. Confirm its version and build match the candidate provenance.
 3. With fresh guest Screen Recording permissions, deny access and observe recovery. Grant access through System Settings, relaunch, and verify window selection. Never reset the owner's permissions.
 4. Record only the fictional Tidewater browser window, first at Low and then High sensitivity. Exercise dialog/tab changes and continuous scrolling. Verify Review has the expected distinct states, selected-window content only, and a settled Scrolled state.
 5. Reorder, rename and deselect states in Review. In Mark Up, add the Box/Highlight instructions above and an unlabelled reference; use a synthetic legacy session for redaction coverage because the toolbar does not create new redactions; exercise undo/redo and verify stable issue IDs. Capture B/C only from this real app.
