@@ -7,6 +7,7 @@ permissions:
   actions: read
 jobs:
   observe:
+    if: "!contains(github.event.head_commit.message, '[upgrade]')"
     strategy:
       fail-fast: false
       matrix:
@@ -63,5 +64,40 @@ jobs:
         with:
           name: encrypted-v1-native-${{ matrix.os }}
           path: ${{ runner.temp }}/safe-evidence.cms
+          if-no-files-found: error
+          retention-days: 3
+  upgrade:
+    if: "contains(github.event.head_commit.message, '[upgrade]')"
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Download and verify exact candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/qa-python"
+          "$RUNNER_TEMP/qa-python/bin/python" -m pip install --require-hashes -r distribution/dmg/requirements.txt
+          echo "$RUNNER_TEMP/qa-python/bin" >> "$GITHUB_PATH"
+          gh run download 46398474543 --repo bstack-tools/ContextLens --name official-candidate-1.0.0 --dir "$RUNNER_TEMP/official-candidate"
+          "$RUNNER_TEMP/qa-python/bin/python" qa/prepare-exact-candidate.py
+      - name: Observe preview install and upgrade with generated session
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 qa/upgrade-preview.py
+      - name: Encrypt observations
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/upgrade-evidence"
+          tar -C "$RUNNER_TEMP" -cf "$RUNNER_TEMP/upgrade.tar" upgrade-evidence
+          openssl cms -encrypt -binary -aes256 -in "$RUNNER_TEMP/upgrade.tar" -out "$RUNNER_TEMP/upgrade.cms" -outform DER qa/evidence-public.crt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: encrypted-v1-upgrade
+          path: ${{ runner.temp }}/upgrade.cms
           if-no-files-found: error
           retention-days: 3
