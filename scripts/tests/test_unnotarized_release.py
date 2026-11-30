@@ -161,11 +161,39 @@ class OfficialGateTests(unittest.TestCase):
                     path='.github/workflows/unnotarized-stable.yml', head_branch='main',
                     repository={'full_name': official.REPO})
         official.candidate_run(good, receipt)
+        official.candidate_run(dict(good, head_branch=f"release-candidate/v{receipt['version']}"), receipt)
         for change in [dict(conclusion='failure'), dict(event='pull_request'), dict(head_sha='c' * 40),
                        dict(path='.github/workflows/ci.yml'), dict(repository={'full_name': 'someone/fork'}),
-                       dict(head_branch='another-branch')]:
+                       dict(head_branch='another-branch'), dict(head_branch='release-candidate/v0.0.0')]:
             with self.subTest(change=change), self.assertRaises(ValueError):
                 official.candidate_run(dict(good, **change), receipt)
+
+    def test_preflight_accepts_only_the_current_matching_candidate_branch(self):
+        version = official.metadata()['version']
+        branch = f'release-candidate/v{version}'
+        for current, remote, allowed in [(branch, 'a', True), (branch, 'b', False),
+                                         ('release-candidate/v0.0.0', 'a', False), ('main', 'a', True)]:
+            refs = {('branch', '--show-current'): current,
+                    ('rev-parse', 'HEAD'): 'a', ('rev-parse', f'refs/remotes/origin/{current}'): remote}
+
+            def execute(*args):
+                if args[0] == 'gh':
+                    return '[[]]'
+                return refs.get(args[3:], '')
+
+            with self.subTest(current=current, remote=remote), patch.object(official, 'run', side_effect=execute):
+                if allowed:
+                    official.unused_version(version, prepare=True)
+                else:
+                    with self.assertRaises(ValueError):
+                        official.unused_version(version, prepare=True)
+
+    def test_promotion_preflight_still_requires_main(self):
+        version = official.metadata()['version']
+        with patch.object(official, 'run', side_effect=['', f'release-candidate/v{version}']) as execute:
+            with self.assertRaisesRegex(ValueError, 'Release must run on main'):
+                official.unused_version(version)
+            self.assertEqual(execute.call_count, 2)
 
     def test_cask_requires_real_asset_and_discloses_unnotarized_trust(self):
         spec = importlib.util.spec_from_file_location('update_homebrew', Path(__file__).resolve().parents[1] / 'update-homebrew.py')
@@ -257,6 +285,17 @@ class ReleaseInputTests(unittest.TestCase):
         self.commit()
         official.assert_fresh_candidate(receipt, 'HEAD')
         self.assertEqual(official.release_input_identity('HEAD'), receipt['releaseInputs'])
+
+    def test_candidate_inputs_stay_valid_after_merge_preserving_candidate_commit(self):
+        self.git('switch', '-q', '-c', 'release-candidate/v0.3.1')
+        self.write('Sources/App/main.swift', 'synthetic candidate source\n'); self.commit()
+        candidate = self.git('rev-parse', 'HEAD')
+        receipt = dict(sourceCommit=candidate, releaseInputs=official.release_input_identity(candidate))
+        self.git('switch', '-q', '-c', 'fixture-main', self.source)
+        with self.assertRaises(subprocess.CalledProcessError):
+            official.assert_fresh_candidate(receipt, 'HEAD')
+        self.git('merge', '-q', '--no-ff', '--no-edit', candidate)
+        official.assert_fresh_candidate(receipt, 'HEAD')
 
     def test_mode_symlink_deletion_and_reverted_input_changes_are_not_exempt(self):
         receipt = self.receipt()
