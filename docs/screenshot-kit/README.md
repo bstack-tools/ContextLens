@@ -59,7 +59,7 @@ Owner-supplied images stay out of the repository until that review passes.
 
 ## Ordered native acceptance session
 
-Keep original downloaded ZIP/DMG bytes and their hashes. Record observations and evidence for the exact candidate, using the case names in the [acceptance template](../release-acceptance/template.json). Automated checks do not supply passing observations.
+Keep original downloaded ZIP/DMG bytes and their hashes. Record observations and evidence for the exact candidate using the [generated acceptance record](../release-acceptance/README.md). Automated checks do not supply passing observations.
 
 1. In a disposable macOS VM or spare Mac, download the Actions artifact through the browser. Verify `SHA256SUMS`, version/build and provenance. Keep quarantine; observe the genuine first-launch warning and normal user-controlled **Open Anyway** authorization. Do not disable Gatekeeper or remove quarantine.
 2. Open the real DMG in Finder in Light and Dark modes. Inspect Retina background, labels, icon positions and the Applications shortcut; take E-light/E-dark screenshots. Drag to Applications inside this disposable environment, eject, and launch the installed copy. Confirm **0.3.1 (6)**.
