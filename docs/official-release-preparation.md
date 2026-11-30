@@ -1,6 +1,8 @@
 # Official unnotarized release preparation
 
-The published download is the preview [v0.3.1-preview.2](https://github.com/bstack-tools/ContextLens/releases/tag/v0.3.1-preview.2), built from 0.3.1/build 6 source. The first official release targets **v1.0.0 (build 10)** and awaits acceptance. Candidates and previews use ad-hoc signatures. The separate [Developer ID workflow](releasing.md) requires signing, Apple notarization and Gatekeeper verification.
+The first official release is **v1.0.0 (build 10)** for Apple Silicon and macOS 15 or later. The official channel uses an ad-hoc signature. The separate [Developer ID workflow](releasing.md) requires signing, Apple notarization and Gatekeeper verification.
+
+Build 10 was prepared by [run 46444763979](https://github.com/bstack-tools/ContextLens/actions/runs/46444763979). The [acceptance record](release-acceptance/1.0.0.json) identifies the exact ZIP, DMG and source and records the completed compatibility checks. The [previous preview](https://github.com/bstack-tools/ContextLens/releases/tag/v0.3.1-preview.2) remains available.
 
 ## Candidate baseline
 

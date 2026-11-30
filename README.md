@@ -12,7 +12,7 @@ Capture the window you’re building, mark what should change, and hand the resu
 
 <br>
 
-[**Download for macOS**](https://github.com/bstack-tools/ContextLens/releases/tag/v0.3.1-preview.2) &nbsp;·&nbsp; [**Install with Homebrew**](#install) &nbsp;·&nbsp; [**Get started**](#get-started)
+[**Download for macOS**](https://github.com/bstack-tools/ContextLens/releases/latest) &nbsp;·&nbsp; [**Install**](#install) &nbsp;·&nbsp; [**Get started**](#get-started)
 
 <p>
   <a href="Package.swift"><img src="https://img.shields.io/badge/Swift-native-F05138?style=flat&amp;logo=swift&amp;logoColor=white" alt="Native Swift app"></a>
@@ -153,11 +153,11 @@ ContextLens prepares the context. Your agent makes the change in your codebase, 
 
 ### Download
 
-**[Download ContextLens for macOS](https://github.com/bstack-tools/ContextLens/releases/tag/v0.3.1-preview.2)**. Unzip it, move **ContextLens** into your Applications folder, and open it from there.
+**[Download the official release](https://github.com/bstack-tools/ContextLens/releases/latest)** for Apple Silicon Macs running macOS 15 or later. Open the DMG, drag **ContextLens** into **Applications**, eject the disk image, and open the installed copy. A ZIP of the same app and `SHA256SUMS` are also available on the release page.
 
-ContextLens is in public preview.
+### Homebrew preview
 
-### Homebrew
+This cask installs the separate preview channel. Get the official release from the download above.
 
 ```sh
 brew install --cask Brendan-Lim/tap/contextlens-preview
@@ -176,9 +176,9 @@ More detail: [Building](docs/building.md)
 
 ### First launch
 
-ContextLens is free and open source, but it isn’t notarized by Apple yet. Notarization needs a paid Apple Developer membership (US$99 a year), and this is a student project. The signing and notarization pipeline is ready for when it is. Until then, macOS asks you to confirm the first time you open a downloaded copy:
+The official release is ad-hoc signed for integrity and unnotarized. macOS may ask you to confirm the first time you open a downloaded copy.
 
-1. Open ContextLens from Applications. If macOS says it can’t verify the app, close the message.
+1. Verify the download against its SHA-256 on the release page, then open ContextLens from Applications. If macOS says it can’t verify the app, choose **Done**.
 2. Open **System Settings → Privacy & Security**, scroll down, click **Open Anyway**, and confirm.
 3. When prompted, allow **Screen Recording** for ContextLens, then reopen the app.
 
