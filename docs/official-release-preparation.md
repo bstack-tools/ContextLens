@@ -1,6 +1,6 @@
 # Official unnotarized release preparation
 
-The published download is the preview [v0.3.1-preview.2](https://github.com/bstack-tools/ContextLens/releases/tag/v0.3.1-preview.2), built from 0.3.1/build 6 source. The first official release targets **v1.0.0 (build 9)** and awaits acceptance. Candidates and previews use ad-hoc signatures. The separate [Developer ID workflow](releasing.md) requires signing, Apple notarization and Gatekeeper verification.
+The published download is the preview [v0.3.1-preview.2](https://github.com/bstack-tools/ContextLens/releases/tag/v0.3.1-preview.2), built from 0.3.1/build 6 source. The first official release targets **v1.0.0 (build 10)** and awaits acceptance. Candidates and previews use ad-hoc signatures. The separate [Developer ID workflow](releasing.md) requires signing, Apple notarization and Gatekeeper verification.
 
 ## Candidate baseline
 
@@ -18,7 +18,7 @@ The published download is the preview [v0.3.1-preview.2](https://github.com/bsta
 
 This historical baseline provides regression evidence. The repository cleanup changed protected release inputs, so prepare and independently verify a fresh candidate from the reviewed source.
 
-Five human security cases on that baseline remained pending: genuine quarantined first launch, user-controlled Open Anyway, fresh Screen Recording denial, grant/relaunch, and permission revocation/recovery. The v1.0.0 candidate requires its own interactive and compatibility checks. v1.0 build 9 raises the minimum supported system to macOS 15 at the maintainer’s request. Its exact candidate requires clean installation on macOS 15 and current macOS, fresh security approval, mixed-display and sleep/wake observations. macOS 14 support is excluded; historical build 7/8 evidence does not attest build 9 packages.
+Five human security cases on that baseline remained pending: genuine quarantined first launch, user-controlled Open Anyway, fresh Screen Recording denial, grant/relaunch, and permission revocation/recovery. The v1.0.0 candidate requires its own interactive and compatibility checks. v1.0 build 9 raises the minimum supported system to macOS 15 at the maintainer’s request. Build 10 gives Screen Recording controls a separate row so onboarding can display full button labels. The exact build 10 candidate requires clean installation on macOS 15 and current macOS, fresh security approval, mixed-display and sleep/wake observations. macOS 14 support is excluded; observations from builds 7–9 do not attest build 10 packages.
 
 ## Prepare, verify, accept, promote
 

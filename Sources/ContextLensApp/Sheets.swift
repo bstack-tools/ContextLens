@@ -30,11 +30,11 @@ struct OnboardingView: View {
             VStack(spacing: 10) {
                 StepRow(icon: "display", title: "Screen Recording", tag: "Required",
                         detail: model.pickerRefreshNotice ?? "\(model.screenAccess.title). \(model.screenAccess.message)",
-                        granted: model.screenPermission) {
+                        granted: model.screenPermission, actionsBelow: true) {
                     Button("Open Settings", action: Permissions.openScreenSettings).buttonStyle(.lens(.quiet, height: 32))
                     Button(model.checkingScreenAccess ? "Checking…" : "Check Access") { Task { await model.refresh(userInitiated: true) } }
-                    .buttonStyle(.lens(.primary, height: 32))
-                    .disabled(model.checkingScreenAccess)
+                        .buttonStyle(.lens(.primary, height: 32))
+                        .disabled(model.checkingScreenAccess)
                     Button("Details…") { showScreenAccessDetails = true }
                         .buttonStyle(.lens(.quiet, height: 32))
                 }
@@ -61,9 +61,11 @@ struct OnboardingView: View {
             HStack(spacing: 16) {
                 Label("Nothing is uploaded or sent to an agent until you copy it.", systemImage: "lock")
                     .font(Lens.font(13)).foregroundStyle(Lens.muted)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 Button("Start using ContextLens", action: done)
                     .buttonStyle(.lens(.primary, height: 42))
+                    .fixedSize(horizontal: true, vertical: false)
                     .keyboardShortcut(.defaultAction)
             }
             .staggerIn(4)
@@ -85,38 +87,58 @@ private struct StepRow<Actions: View>: View {
     let detail: String
     let granted: Bool
     var monoDetail = false
+    var actionsBelow = false
     @ViewBuilder var actions: Actions
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(alignment: actionsBelow && !granted ? .top : .center, spacing: 14) {
             SwapIcon(from: icon, to: "checkmark", swapped: granted)
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(granted ? Lens.success : Lens.accent)
                 .frame(width: 40, height: 40)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(granted ? Lens.successFill : Lens.selectedFill))
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 8) {
-                    Text(title).font(Lens.font(15, .heavy)).foregroundStyle(Lens.ink)
-                    if let tag {
-                        Text(tag).font(Lens.font(11, .heavy)).padding(.horizontal, 8).frame(height: 20)
-                            .background(Capsule().fill(tag == "Required" ? Lens.selectedFill : Lens.sunken))
-                            .foregroundStyle(tag == "Required" ? Lens.accent : Lens.muted)
-                    }
+            if actionsBelow && !granted {
+                VStack(alignment: .leading, spacing: 8) {
+                    description
+                    actionRow.frame(maxWidth: .infinity, alignment: .trailing)
                 }
-                Text(detail).font(monoDetail ? Lens.mono(12) : Lens.font(13)).foregroundStyle(Lens.muted)
-                    .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
-            }
-            Spacer(minLength: 8)
-            if granted {
-                Text("Allowed").font(Lens.font(13.5, .heavy)).foregroundStyle(Lens.success)
             } else {
-                HStack(spacing: 6) { actions }
+                description
+                Spacer(minLength: 8)
+                if granted {
+                    Text("Allowed").font(Lens.font(13.5, .heavy)).foregroundStyle(Lens.success)
+                        .fixedSize(horizontal: true, vertical: false)
+                } else {
+                    actionRow
+                }
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
         .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(granted ? Lens.successFill.opacity(0.5) : Lens.surface))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Lens.line, lineWidth: 1))
         .animation(.easeOut(duration: 0.2), value: granted)
+    }
+
+    private var description: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 8) {
+                Text(title).font(Lens.font(15, .heavy)).foregroundStyle(Lens.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let tag {
+                    Text(tag).font(Lens.font(11, .heavy)).padding(.horizontal, 8).frame(height: 20)
+                        .background(Capsule().fill(tag == "Required" ? Lens.selectedFill : Lens.sunken))
+                        .foregroundStyle(tag == "Required" ? Lens.accent : Lens.muted)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+            }
+            Text(detail).font(monoDetail ? Lens.mono(12) : Lens.font(13)).foregroundStyle(Lens.muted)
+                .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+        }
+    }
+
+    private var actionRow: some View {
+        HStack(spacing: 6) { actions }
+            .fixedSize(horizontal: true, vertical: false)
     }
 }
 
