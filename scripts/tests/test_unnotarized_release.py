@@ -212,13 +212,13 @@ class OfficialGateTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location('update_homebrew', Path(__file__).resolve().parents[1] / 'update-homebrew.py')
         updater = importlib.util.module_from_spec(spec); spec.loader.exec_module(updater)
         version = official.metadata()['version']
-        for asset in [None, True, 0, -1, '123/../x']:
-            with self.subTest(asset=asset), self.assertRaises(ValueError):
-                updater.render_official(version, 'a' * 64, asset)
-        with self.assertRaises(ValueError): updater.render_official(version, 'placeholder', 123)
-        text = updater.render_official(version, 'a' * 64, 123)
+        with self.assertRaises(ValueError): updater.render_official(version, 'placeholder')
+        with self.assertRaises(ValueError): updater.render_official(version + '-preview.1', 'a' * 64)
+        text = updater.render_official(version, 'a' * 64)
         for expected in ['cask "contextlens"', 'Unnotarized official', 'Open Anyway',
-                         'conflicts_with cask: "contextlens-preview"', 'container type: :zip']:
+                         f'version "{version}"', 'depends_on macos: :sequoia',
+                         'conflicts_with cask: "contextlens-preview"', 'container type: :zip',
+                         'https://github.com/bstack-tools/ContextLens/releases/download/v#{version}/ContextLens-#{version}-arm64.zip']:
             self.assertIn(expected, text)
         for forbidden in ['zap ', 'xattr ', 'spctl ', ':no_check', '--no-quarantine']:
             self.assertNotIn(forbidden, text)

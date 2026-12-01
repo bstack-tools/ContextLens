@@ -1,10 +1,14 @@
 # Homebrew distribution
 
-The available **unnotarized preview** channel uses `contextlens-preview`. See [preview distribution](preview-releases.md) for availability and limitations. The official stable `contextlens` channel is being prepared with a separate, explicit ad-hoc/unnotarized path. **No installable stable cask exists yet.** Project stability never implies Apple verification.
+Install the official stable release from the [Brendan-Lim tap](https://github.com/Brendan-Lim/homebrew-tap) on Apple Silicon with macOS 15 or later.
 
-The public [Brendan-Lim/homebrew-tap](https://github.com/Brendan-Lim/homebrew-tap) contains pending cask templates. No installable `Casks/contextlens.rb` is published until actual official assets and acceptance have been verified. Syntax validation is not installation verification. The original Developer ID verification path and its template remain available without relaxed security gates.
+```sh
+brew install --cask Brendan-Lim/tap/contextlens
+```
 
-## Official unnotarized stable preparation
+This installs `ContextLens.app` and links `contextlens-cli`. The current stable release is ad-hoc signed and unnotarized. Follow the [first-launch instructions](../README.md#first-launch) if macOS asks for approval. The separate [preview channel](preview-releases.md) remains available as `contextlens-preview`.
+
+## Publishing a stable cask update
 
 First complete [exact-candidate isolated acceptance](release-acceptance/README.md) and publish the official release through its separate manual workflow. Then, from the clean source checkout matching that version:
 
@@ -14,13 +18,13 @@ gh repo clone Brendan-Lim/homebrew-tap /tmp/contextlens-tap-update
 python3 /tmp/contextlens-tap-update/scripts/validate.py
 ```
 
-This explicit flag selects only the official ad-hoc verifier. It requires a published non-prerelease, exact official asset URLs, downloads both packages/checksums/provenance/acceptance, checks strict ad-hoc signatures, source-tag identity, identical ZIP/DMG bundle inventories and every required human acceptance case. The generated stable cask uses the actual ZIP checksum and GitHub asset ID, retains quarantine, discloses unnotarized signing and conflicts with `contextlens-preview`. It cannot be generated from an unpublished candidate, template or preview receipt. The default updater continues to require Developer ID, notarization and Gatekeeper assessment.
+This flag selects the official ad-hoc verifier. It checks the published stable ZIP, DMG, signatures, source tag, bundle inventory and acceptance. The generated cask uses the direct versioned ZIP URL and the verified SHA-256. It retains quarantine, discloses unnotarized signing and conflicts with `contextlens-preview`. The default updater continues to require Developer ID signing, notarization and Gatekeeper assessment.
 
-Review and independently commit/push tap changes. Run style, online audit, fetch and a clean install on a disposable Mac before announcing availability. No tap cask is created during preparation and the preview cask remains intact.
+Open a tap PR and wait for style, online audit, fetch and disposable install, migration and uninstall checks. The same workflow verifies the public tap after merging.
 
-## Deliberate preview-to-stable migration
+## Preview-to-stable migration
 
-Wait until the official release **and** stable cask are published and verified. Quit ContextLens, save the current session, and back up `~/Library/Application Support/ContextLens/` plus any exported handoffs. Record the installed preview version so it can be reinstalled if necessary.
+Quit ContextLens, save the current session, and back up `~/Library/Application Support/ContextLens/` plus any exported handoffs. Record the installed preview version so it can be reinstalled if necessary.
 
 Uninstall only the preview cask using `brew uninstall --cask contextlens-preview`. This removes the app/CLI link and preserves sessions/settings; do not use `--zap`. Then install the published stable cask with `brew install --cask Brendan-Lim/tap/contextlens`. For a manually installed app, deliberately move the quit app to a safe backup location first. Do not use force/adopt or install two copies sharing the same bundle ID and CLI link.
 
@@ -51,11 +55,11 @@ brew fetch --cask Brendan-Lim/tap/contextlens
 
 Review `git diff` in the tap checkout, commit and push independently. The main repository's default `GITHUB_TOKEN` cannot write to this separate repository; the updater uses the maintainer's local authentication and never commits or pushes automatically. No cross-repository token is currently configured. If automating later, use a GitHub App installation token limited to this tap's Contents permission, and run the same verification before opening an update PR. A broad personal token is unnecessary.
 
-## Clean-install verification (pending)
+## Clean-install verification
 
 Use a disposable macOS VM or dedicated test Mac. A new account or custom app directory alone does not isolate shared installations and CLI links. Preserve an existing manually installed app by moving it to a safe backup location; do not force-overwrite it. A custom `--appdir` isolates the app but does **not** isolate Homebrew's CLI symlink or Caskroom, so a custom app directory alone is insufficient if those already contain ContextLens.
 
-Once the cask exists, record actual results for:
+To reproduce the stable cask verification:
 
 ```sh
 brew install --cask Brendan-Lim/tap/contextlens
@@ -69,6 +73,6 @@ Check `/Applications/ContextLens.app`, `command -v contextlens-cli`, permissions
 
 Upgrade requires two genuinely verified releases and a clean install of the earlier version. Only then test `brew update` and `brew upgrade --cask contextlens`, verify the new version/signatures/CLI and preserved sessions. An upgrade command with no second version is not an upgrade test.
 
-These installation/upgrade/uninstall commands are **future instructions, not successful test results**. No signed public release exists yet. See [official release preparation](official-release-preparation.md) for the tested baseline and pending human security cases.
+The tap workflow checks the installed bundle, CLI link, quarantine, preview-to-stable migration, and preservation of sessions and exports on uninstall. It uses disposable Macs and leaves first-launch approval to the person installing the app. See the [official release acceptance record](release-acceptance/1.0.0.json) for v1.0.0’s interactive results.
 
 References checked 8 November 2026: [Cask Cookbook](https://docs.brew.sh/Cask-Cookbook) (minimum OS, arm64 and embedded binary DSL), [Homebrew commands](https://docs.brew.sh/Manpage) (install, update, upgrade, uninstall, audit, style and appdir options). Local command syntax was checked with Homebrew 7.0.10; installation was deferred to protect the current app and because no trusted artifact exists.

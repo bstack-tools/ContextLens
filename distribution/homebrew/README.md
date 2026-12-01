@@ -1,5 +1,7 @@
 # Brendan-Lim Homebrew tap
 
+The official stable release is available as `brew install --cask Brendan-Lim/tap/contextlens`. It uses the checksum-verified v1.0.0 ZIP and requires Apple Silicon and macOS 15 or later. See [installation and migration](../../docs/homebrew.md).
+
 ## Unnotarized preview channel
 
 The separate `contextlens-preview` channel installs [ContextLens 0.3.0-preview.1](https://github.com/bstack-tools/ContextLens/releases/tag/v0.3.0-preview.1). The cask uses the verified published archive and actual SHA-256. [Candidate verification 42471268060](https://github.com/Brendan-Lim/homebrew-tap/actions/runs/42471268060) passed on a disposable arm64 macOS 15.8.2 runner with Homebrew 7.0.12: style, online audit, fetch/checksum, installation, app placement, CLI linking/help, quarantine retention, existing-app protection and uninstall preservation of session/export markers.
@@ -10,7 +12,7 @@ brew install --cask Brendan-Lim/tap/contextlens-preview
 
 Try opening ContextLens from Applications, follow the authorization guidance below, and grant Screen Recording when requested. Then try `contextlens-cli --help`. Manual first-launch authorization, fresh-user permissions and interactive capture/Hand Off remain **pending**; the hosted runner's read-only Gatekeeper assessment correctly rejected the app. No Gatekeeper acceptance is claimed. These observations describe the historical preview; v1.0 acceptance is tracked separately.
 
-The public GitHub browser download URL returned HTTP 504 during testing. The cask uses GitHub's official public asset API with `Accept: application/octet-stream`; this requires no GitHub account/token and serves the same verified ZIP. Homebrew's version includes both preview version and immutable asset ID (`0.3.0-preview.1,723563642`).
+An early preview cask used the GitHub release asset API. The published preview and stable casks use the direct versioned release ZIP with a pinned SHA-256.
 
 Published 0.3.x previews are optimized arm64 builds for macOS 14+; new builds from the v1.0 source require macOS 15+. They are ad-hoc signed without Developer ID signing or Apple notarization. Apple has not verified them. macOS can block first launch, and an installed CLI can require separate authorization. Only after verifying the official release origin and SHA-256, follow [Apple's Open Anyway instructions](https://support.apple.com/en-us/102445) if you choose to authorize the app. Keep macOS security and quarantine enabled. Managed Mac policies may prevent authorization.
 
@@ -20,9 +22,9 @@ Preview uninstall preserves sessions, settings and exported packages: there is n
 
 Maintainers: `python3 scripts/validate.py` checks both channel templates and generated casks. Generate a preview cask with the main repository's `python3 scripts/preview-release.py update-tap VERSION /path/to/tap`. Push candidates under `preview/**` to run style, online audit, fetch and disposable install/uninstall checks before promoting to main. `scripts/test-preview-install.py` refuses to run outside a GitHub-hosted runner and does not authorize or launch the GUI app.
 
-## Future signed/notarized stable channel
+## Developer ID signed template
 
-Stable ContextLens distribution is pending Developer ID signing and Apple notarization. This channel contains a cask template and validation tooling. **There is no installable stable `contextlens` cask yet.**
+The installed stable cask currently uses the official unnotarized package. A separate template and validator are available for a future Developer ID signed and notarized release.
 
 Source: [bstack-tools/ContextLens](https://github.com/bstack-tools/ContextLens). The native app captures and annotates a selected macOS window and exports local visual context for coding agents.
 

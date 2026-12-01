@@ -155,13 +155,13 @@ ContextLens prepares the context. Your agent makes the change in your codebase, 
 
 **[Download the official release](https://github.com/bstack-tools/ContextLens/releases/latest)** for Apple Silicon Macs running macOS 15 or later. Open the DMG, drag **ContextLens** into **Applications**, eject the disk image, and open the installed copy. A ZIP of the same app and `SHA256SUMS` are also available on the release page.
 
-### Homebrew preview
-
-This cask installs the separate preview channel. Get the official release from the download above.
+### Homebrew
 
 ```sh
-brew install --cask Brendan-Lim/tap/contextlens-preview
+brew install --cask Brendan-Lim/tap/contextlens
 ```
+
+This installs the official release and links `contextlens-cli`. If you already use `contextlens-preview`, follow the [migration guide](docs/homebrew.md#preview-to-stable-migration).
 
 ### Build from source
 

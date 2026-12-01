@@ -25,13 +25,12 @@ def official_helpers():
     return module
 
 
-def render_official(version, checksum, asset_id):
+def render_official(version, checksum):
     # Keep the trusted rendering/verification path separate and unchanged.
     metadata(version)
     require(re.fullmatch(r'[0-9a-f]{64}', checksum), 'Actual checksum required')
-    require(type(asset_id) is int and asset_id > 0, 'Actual official ZIP asset ID required')
     return (ROOT / 'distribution/homebrew/Casks/contextlens-unnotarized.rb.in').read_text().replace(
-        '__VERSION__', version).replace('__SHA256__', checksum).replace('__ASSET_ID__', str(asset_id))
+        '__VERSION__', version).replace('__SHA256__', checksum)
 
 
 def main():
@@ -63,8 +62,7 @@ def main():
         commit = json.loads(subprocess.check_output(['gh', 'api', f'repos/bstack-tools/ContextLens/commits/{tag}'], text=True))
         require(receipt.get('sourceCommit') == commit['sha'], 'Receipt source commit differs from the published tag')
         # Trust the expected signing team, not a receipt's self-asserted trust field.
-        asset_id = next(a['id'] for a in info['assets'] if a['name'] == name)
-        contents = render_official(args.version, receipt['assets'][name], asset_id) if official else render(args.version, receipt['sha256'])
+        contents = render_official(args.version, receipt['assets'][name]) if official else render(args.version, receipt['sha256'])
     casks = tap / 'Casks'; casks.mkdir(exist_ok=True)
     target = casks / 'contextlens.rb'
     if target.exists():
