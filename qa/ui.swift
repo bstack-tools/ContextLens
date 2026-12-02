@@ -76,8 +76,8 @@ func recordingStopGeometry(in window: CGRect) -> [String: Any]? {
             && [kAXTitleAttribute, kAXDescriptionAttribute, kAXValueAttribute].contains { row[$0] as? String == "Stop" }
     }
     guard hits.count == 1, let button = hits.first,
-          let x = button["x"] as? Double, let y = button["y"] as? Double,
-          let width = button["width"] as? Double, let height = button["height"] as? Double else { return nil }
+          let x = button["x"] as? CGFloat, let y = button["y"] as? CGFloat,
+          let width = button["width"] as? CGFloat, let height = button["height"] as? CGFloat else { return nil }
     let frame = CGRect(x: x, y: y, width: width, height: height)
     guard !frame.isEmpty, window.contains(frame),
           let display = CGDisplayCopyDisplayMode(CGMainDisplayID()) else { return nil }
