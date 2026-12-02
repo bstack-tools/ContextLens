@@ -1,7 +1,7 @@
 name: Exact official candidate native observations
 on:
   push:
-    branches: [qa/v1-onboarding-native]
+    branches: [qa/v1-onboarding-native, qa/fix-recording-label-ocr]
 permissions:
   contents: read
   actions: read
@@ -18,6 +18,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Static recording-label OCR regression tests
+        run: python3 qa/test-pill.py
       - name: Pinned diagnostic dependencies only
         run: |
           python3 -m venv "$RUNNER_TEMP/qa-python"

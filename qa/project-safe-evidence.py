@@ -37,8 +37,9 @@ pill=raw/'pill-ocr.json'
 if pill.exists():
     try:
         checks=json.loads(pill.read_text())
-        cases['recording-stop-label']=dict(status='pass' if checks and all(c.get('fullStopLabelDetected') for c in checks) else 'pending',capturesChecked=len(checks),allShowCompleteStop=bool(checks) and all(c.get('fullStopLabelDetected') for c in checks))
+        cases['recording-stop-label']=dict(status='pass' if checks and all(c.get('fullStopLabelDetected') for c in checks) else 'pending',capturesChecked=len(checks),allShowCompleteStop=bool(checks) and all(c.get('fullStopLabelDetected') for c in checks),ocrUnavailableCount=sum(bool(c.get('ocrUnavailable')) for c in checks),imageUnavailableCount=sum(bool(c.get('imageUnavailable')) for c in checks))
     except json.JSONDecodeError:cases['recording-stop-label']=dict(status='pending')
+print('Recording-label check:', json.dumps(cases.get('recording-stop-label', {'status': 'pending'}), sort_keys=True))
 finder=raw/'finder-cases.json'
 if finder.exists():cases.update(json.loads(finder.read_text()))
 # Independently validate actual native sessions/export on this runner, then keep
