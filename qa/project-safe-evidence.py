@@ -37,8 +37,17 @@ pill=raw/'pill-ocr.json'
 if pill.exists():
     try:
         checks=json.loads(pill.read_text())
-        cases['recording-stop-label']=dict(status='pass' if checks and all(c.get('fullStopLabelDetected') for c in checks) else 'pending',capturesChecked=len(checks),allShowCompleteStop=bool(checks) and all(c.get('fullStopLabelDetected') for c in checks),ocrUnavailableCount=sum(bool(c.get('ocrUnavailable')) for c in checks),imageUnavailableCount=sum(bool(c.get('imageUnavailable')) for c in checks))
-    except json.JSONDecodeError:cases['recording-stop-label']=dict(status='pending')
+        expected = {'A2-recording.png', 'A2-recording-three-states.png', 'A2-recording-1600.png'}
+        complete = len(checks) == len(expected) and {c['file'] for c in checks} == expected
+        passed = complete and all(c.get('fullStopLabelDetected') is True for c in checks)
+        counts = {flag + 'Count': sum(c.get(flag) is True for c in checks) for flag in (
+            'ocrUnavailable', 'imageUnavailable', 'geometryUnavailable', 'displayMismatch', 'labelInkIncomplete',
+        )}
+        fields = ('file', 'displayWidth', 'stopBounds', 'fullStopLabelDetected')
+        captures = [{field: c[field] for field in fields if field in c} for c in checks]
+        cases['recording-stop-label'] = dict(status='pass' if passed else 'fail', capturesChecked=len(checks),
+                                            allShowCompleteStop=passed, captures=captures, **counts)
+    except (json.JSONDecodeError, KeyError, TypeError):cases['recording-stop-label']=dict(status='fail')
 print('Recording-label check:', json.dumps(cases.get('recording-stop-label', {'status': 'pending'}), sort_keys=True))
 finder=raw/'finder-cases.json'
 if finder.exists():cases.update(json.loads(finder.read_text()))

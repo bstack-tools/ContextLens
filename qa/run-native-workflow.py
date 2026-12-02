@@ -38,6 +38,11 @@ def tree(name):
 def press(text,exact=True,required=True):return ui('press',text=text,exact=exact,role='AXButton',required=required)
 def keys(code,cmd=False,shift=False):return ui('keys',code=code,command=cmd,shift=shift)
 def snapshot(name,panel=False):return ui('snapshot',file=str(images/name),**({'title':'ContextLens Capture'} if panel else {}))
+def recording_snapshot(name):
+    image = images / name
+    result = ui('snapshot', file=str(image), title='ContextLens Capture', recordingStop=True)
+    if 'recordingStop' in result:
+        image.with_suffix('.json').write_text(json.dumps(result['recordingStop']))
 def latest():
     files=sorted(storage.glob('*/session.json'),key=lambda p:p.stat().st_mtime)
     if not files:return None,None
@@ -63,7 +68,7 @@ def capture(sensitivity,photo=False,settle=2):
     old={str(p) for p in storage.iterdir()}
     record('start-request',sensitivity=sensitivity)
     press('Start Capture');time.sleep(settle)
-    if photo:snapshot('A2-recording.png',True)
+    if photo: recording_snapshot('A2-recording.png')
     root=wait_for(lambda:next((p for p in storage.iterdir() if str(p) not in old and (p/'session.json').exists()),None))
     assert root is not None,'No capture session created'
     return root
@@ -106,7 +111,7 @@ try:
     browser('link');time.sleep(3)
     browser('invite');browser('fill');time.sleep(3)
     state=json.loads((high/'session.json').read_text());preferred=state['frames'][-1]['id'];geometry=browser('state')
-    snapshot('A2-recording-three-states.png',True)
+    recording_snapshot('A2-recording-three-states.png')
     browser('cancel');time.sleep(3);stop()
     state=json.loads((high/'session.json').read_text());assert len(state['frames'])>=3
     cases['selected-window-high']=dict(status='pass',frames=len(state['frames']),session=str(high),preferredFrame=preferred)
@@ -158,7 +163,7 @@ try:
     cases['selected-window-low']=dict(status='pass' if len(low_state['frames'])>=3 else 'fail',frames=len(low_state['frames']))
     # Repeat the real recording pill at the smaller available hosted display mode.
     ui('display',width=1600);time.sleep(1)
-    browser('reset');layout=capture('High');snapshot('A2-recording-1600.png',True);stop()
+    browser('reset');layout=capture('High');recording_snapshot('A2-recording-1600.png');stop()
     ui('display');time.sleep(1)
     # A pending sampled change is stopped before normal settle when timing permits.
     browser('reset');pending=capture('High');browser('share');time.sleep(.3);stop()
