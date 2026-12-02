@@ -28,6 +28,13 @@ PNG validation rejects text/timestamp/unreviewed chunks and malformed CRCs. The 
 
 The independent Gitleaks wrapper downloads official **8.30.1** into temporary storage, verifies a pinned archive SHA-256, uses stock rules, forces complete redaction, ignores inline skip comments and repository ignore/config overrides, and prints only sanitized locations. No repository contents are sent to a service. Its temporary raw report is never an Actions artifact or comment. The MIT CLI requires no paid service or action license. Supported scanner hosts are Apple Silicon macOS and Linux x86_64. Review the upstream release and checksums before updating the pinned tool.
 
+An incomplete scan exits with code 2 and prints a structured diagnostic containing
+the stage (`download-and-verify`, `scan`, or `report`), a fixed reason category,
+and an HTTP status or scanner exit code when available. Signed download URLs,
+exception messages, scanner stdout/stderr, and raw report values remain private.
+Exit code 1 continues to indicate findings; an execution failure never counts as
+a clean scan.
+
 The separate **Publication Security** workflow runs on pushes, pull requests and manual dispatch with read-only repository permissions. Normal macOS CI also runs the tracked-file and public-link checks. Keep production dependencies at zero. The same scripts and workflow are used by the Homebrew tap, which has no media approvals to maintain.
 
 ## Documentation and incident handling
