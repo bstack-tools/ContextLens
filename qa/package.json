@@ -1,0 +1,9 @@
+{
+  "name": "contextlens-native-qa",
+  "private": true,
+  "devDependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
+    "pngjs": "7.0.0",
+    "tesseract.js": "7.0.0"
+  }
+}
