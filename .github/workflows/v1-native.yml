@@ -2,6 +2,7 @@ name: Exact official candidate native observations
 on:
   push:
     branches: [qa/v1-onboarding-native, qa/fix-recording-label-ocr]
+  workflow_dispatch:
 permissions:
   contents: read
   actions: read
