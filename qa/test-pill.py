@@ -26,7 +26,7 @@ class RecordingLabelTests(unittest.TestCase):
 
     def test_complete_label_passes(self):
         status, record = self.check('Stop')
-        self.assertEqual(status, 0)
+        self.assertEqual(status, 0, record)
         self.assertTrue(record['fullStopLabelDetected'])
 
     def test_truncated_label_fails(self):
@@ -62,7 +62,7 @@ class RecordingLabelTests(unittest.TestCase):
             paths.append(str(path))
         result = subprocess.run([str(self.checker), *paths], capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 1)
-        self.assertEqual([record['fullStopLabelDetected'] for record in json.loads(result.stdout)], [True, False])
+        self.assertEqual([record['fullStopLabelDetected'] for record in json.loads(result.stdout)], [True, False], result.stdout)
 
     def test_no_images_fails_closed(self):
         result = subprocess.run([str(self.checker)], capture_output=True, text=True, timeout=30)

@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreML
 import Foundation
 import ImageIO
 import Vision
@@ -45,6 +46,15 @@ for path in CommandLine.arguments.dropFirst() {
         request.usesLanguageCorrection = false
         request.recognitionLanguages = ["en-US"]
         do {
+            // Hosted Macs may expose compute devices that cannot execute Vision's
+            // text model. Assign a supported CPU device explicitly at each stage.
+            if #available(macOS 14.0, *) {
+                for (stage, devices) in try request.supportedComputeStageDevices {
+                    if let cpu = devices.first(where: { if case .cpu = $0 { return true }; return false }) {
+                        request.setComputeDevice(cpu, for: stage)
+                    }
+                }
+            }
             try VNImageRequestHandler(cgImage: image).perform([request])
             let text = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
             let fullStop = text.contains { $0.range(of: #"\bStop\b"#, options: .regularExpression) != nil }
@@ -52,8 +62,11 @@ for path in CommandLine.arguments.dropFirst() {
                              "fullStopLabelDetected": fullStop, "ocrUnavailable": false])
         } catch {
             // Vision errors may carry file paths; keep only a fixed availability flag.
+            let failure = error as NSError
+            let domain = [VNErrorDomain, NSCocoaErrorDomain, NSPOSIXErrorDomain, NSOSStatusErrorDomain].contains(failure.domain) ? failure.domain : "other"
             attempts.append(["scale": scale, "revision": request.revision,
-                             "fullStopLabelDetected": false, "ocrUnavailable": true])
+                             "fullStopLabelDetected": false, "ocrUnavailable": true,
+                             "errorDomain": domain, "errorCode": failure.code])
         }
     }
     record["attempts"] = attempts
