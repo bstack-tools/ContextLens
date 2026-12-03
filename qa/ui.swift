@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import CoreText
 
 _ = NSApplication.shared
 let args=CommandLine.arguments
@@ -67,6 +68,34 @@ func chosen()->Int? {
     let n=options["nth"] as? Int ?? 0
     return hits.indices.contains(n) ? hits[n] : nil
 }
+
+func recordingStopGeometry(in window: CGRect) -> [String: Any]? {
+    let hits = rows.filter { row in
+        row[kAXRoleAttribute] as? String == kAXButtonRole
+            && (row["actions"] as? [String] ?? []).contains(kAXPressAction)
+            && [kAXTitleAttribute, kAXDescriptionAttribute, kAXValueAttribute].contains { row[$0] as? String == "Stop" }
+    }
+    guard hits.count == 1, let button = hits.first,
+          let x = button["x"] as? CGFloat, let y = button["y"] as? CGFloat,
+          let width = button["width"] as? CGFloat, let height = button["height"] as? CGFloat else { return nil }
+    let frame = CGRect(x: x, y: y, width: width, height: height)
+    guard !frame.isEmpty, window.contains(frame),
+          let display = CGDisplayCopyDisplayMode(CGMainDisplayID()) else { return nil }
+
+    // Match the signed candidate's LensButtonStyle label.
+    let systemFont = NSFont.systemFont(ofSize: 13.5, weight: .bold)
+    guard let descriptor = systemFont.fontDescriptor.withDesign(.rounded),
+          let font = NSFont(descriptor: descriptor, size: 13.5) else { return nil }
+    let line = CTLineCreateWithAttributedString(NSAttributedString(string: "Stop", attributes: [.font: font]))
+    let ink = CTLineGetBoundsWithOptions(line, [.useGlyphPathBounds])
+    return [
+        "windowSize": ["width": window.width, "height": window.height],
+        "stopBounds": ["x": frame.minX - window.minX, "y": frame.minY - window.minY,
+                       "width": frame.width, "height": frame.height],
+        "labelInk": ["width": ink.width, "height": ink.height],
+        "displayWidth": display.width,
+    ]
+}
 func key(_ code:CGKeyCode,_ flags:CGEventFlags=[]){for down in [true,false]{let e=CGEvent(keyboardEventSource:nil,virtualKey:code,keyDown:down)!;e.flags=flags;e.post(tap:.cghidEventTap)};drain()}
 if command=="resize" {
     guard let main=mainWindow else{finish(["error":"No window"],5)}
@@ -112,8 +141,16 @@ if command=="snapshot" {
     let candidates=list.filter{($0[kCGWindowOwnerPID as String] as? Int32)==running.processIdentifier && (title == nil || ($0[kCGWindowName as String] as? String)==title)}
     func windowArea(_ item:[String:Any])->Double{guard let b=item[kCGWindowBounds as String] as? [String:Any] else{return 0};return (b["Width"] as? Double ?? 0)*(b["Height"] as? Double ?? 0)}
     guard let target=candidates.max(by:{windowArea($0)<windowArea($1)}),let id=target[kCGWindowNumber as String] as? Int else{finish(["error":"Selected candidate window not found; no substitute"],13)}
+    var geometry: [String: Any]?
+    if options["recordingStop"] as? Bool == true,
+       let bounds = target[kCGWindowBounds as String] as? [String: Any],
+       let window = CGRect(dictionaryRepresentation: bounds as CFDictionary) {
+        geometry = recordingStopGeometry(in: window)
+    }
     let task=Process();task.executableURL=URL(fileURLWithPath:"/usr/sbin/screencapture");task.arguments=["-x","-o","-l",String(id),file];try task.run();task.waitUntilExit()
-    finish(["file":file,"id":id,"bounds":target[kCGWindowBounds as String] ?? [:],"exitCode":task.terminationStatus],task.terminationStatus)
+    var result: [String: Any] = ["file":file,"id":id,"bounds":target[kCGWindowBounds as String] ?? [:],"exitCode":task.terminationStatus]
+    if let geometry { result["recordingStop"] = geometry }
+    finish(result,task.terminationStatus)
 }
 if command=="drag" {
     activate(mainWindow);guard let a=options["from"] as? [Double],let b=options["to"] as? [Double],a.count==2,b.count==2 else{finish(["error":"Invalid geometry"],10)}
