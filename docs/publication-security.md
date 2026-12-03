@@ -26,7 +26,14 @@ Findings contain only a file, object ID, rule, location and optional line number
 
 PNG validation rejects text/timestamp/unreviewed chunks and malformed CRCs. The currently approved EXIF contains only dimensions/color-space information, confirmed through ImageIO. Pixel text and other image/container metadata still require human review; Linux CI does not claim OCR or visual privacy analysis. Public example JSON is parsed and rejects private identity/account fields and application/window metadata outside the synthetic fixture contract. Existing package/schema tests validate export structure separately.
 
-The independent Gitleaks wrapper downloads official **8.30.1** into temporary storage, verifies a pinned archive SHA-256, uses stock rules, forces complete redaction, ignores inline skip comments and repository ignore/config overrides, and prints only sanitized locations. No repository contents are sent to a service. Its temporary raw report is never an Actions artifact or comment. The MIT CLI requires no paid service or action license. Supported scanner hosts are Apple Silicon macOS and Linux x86_64. Review the upstream release and checksums before updating the pinned tool.
+The independent Gitleaks wrapper downloads official **8.30.1** into temporary storage, verifies a pinned archive SHA-256, uses stock rules, forces complete redaction, and ignores inline skip comments. It requires the Git history producer to finish successfully and identifies finding paths by SHA-256. No repository contents are sent to a service. Its temporary raw report is never an Actions artifact or comment. The MIT CLI requires no paid service or action license. Supported scanner hosts are Apple Silicon macOS and Linux x86_64. Review the upstream release and checksums before updating the pinned tool.
+
+An incomplete scan exits with code 2 and prints a structured diagnostic containing
+the stage (`download-and-verify`, `scan`, or `report`), a fixed reason category,
+and an HTTP status or scanner exit code when available. Signed download URLs,
+exception messages, scanner stdout/stderr, and raw report values remain private.
+Exit code 1 continues to indicate findings; an execution failure never counts as
+a clean scan.
 
 The separate **Publication Security** workflow runs on pushes, pull requests and manual dispatch with read-only repository permissions. Normal macOS CI also runs the tracked-file and public-link checks. Keep production dependencies at zero. The same scripts and workflow are used by the Homebrew tap, which has no media approvals to maintain.
 
